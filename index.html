@@ -1472,6 +1472,7 @@ const COMMON_ASSUMP=[
 function ScopeTab({data:d,set}){
   const L=d.lang;const ll=L_(L);
   const upPhase=(i,k,v)=>{const p=[...d.phases];p[i]={...p[i],[k]:v};set({...d,phases:p})};
+  const movePhase=(i,dir)=>{const ni=i+dir;if(ni<0||ni>=d.phases.length)return;const p=[...d.phases];const tmp=p[i];p[i]=p[ni];p[ni]=tmp;set({...d,phases:p})};
   const upCostDesc=(i,v)=>{const p=[...d.phases];const o=p[i].costDesc||{nl:'',en:''};const n=typeof o==='string'?{nl:o,en:o}:{...o};n[L]=v;p[i]={...p[i],costDesc:n};set({...d,phases:p})};
   const setPhImgs=(i,arr)=>{const p=[...d.phases];p[i]={...p[i],images:arr};set({...d,phases:p})};
   const addPhImgs=(i,urls)=>setPhImgs(i,[...((d.phases[i]||{}).images||[]),...urls.map(src=>({id:uid(),src,caption:{nl:'',en:''}}))]);
@@ -1518,6 +1519,10 @@ function ScopeTab({data:d,set}){
           <input value={ph.code||''} onChange={e=>upPhase(i,'code',e.target.value)} title={L==='nl'?'Fase-afkorting':'Phase code'} style={{width:44,fontWeight:600,color:'var(--dark-grey)',fontSize:12,textAlign:'center',border:'1px solid transparent',borderRadius:3,padding:'4px 2px',background:'transparent'}} onFocus={e=>{e.target.style.borderColor='#d0d0ce';e.target.style.background='#fff'}} onBlur={e=>{e.target.style.borderColor='transparent';e.target.style.background='transparent'}}/>
           <input value={phaseName(ph)} onChange={e=>upPhase(i,'customName',e.target.value)} style={{border:'1px solid transparent',borderRadius:3,padding:'4px 8px',fontWeight:600,fontSize:14,background:'transparent',width:300}} onFocus={e=>{e.target.style.borderColor='#d0d0ce';e.target.style.background='#fff'}} onBlur={e=>{e.target.style.borderColor='transparent';e.target.style.background='transparent'}}/>
         </div>
+        <div className="flex g8" style={{alignItems:'center'}}>
+          <button className="btn btn-sm btn-g" disabled={i===0} style={i===0?{opacity:.3}:null} title={L==='nl'?'Omhoog':'Move up'} onClick={()=>movePhase(i,-1)}>↑</button>
+          <button className="btn btn-sm btn-g" disabled={i===d.phases.length-1} style={i===d.phases.length-1?{opacity:.3}:null} title={L==='nl'?'Omlaag':'Move down'} onClick={()=>movePhase(i,1)}>↓</button>
+        </div>
         <div className="fg" style={{width:200}}>
           <label>{ll.inzet}</label>
           <input value={ph.effort||''} onChange={e=>upPhase(i,'effort',e.target.value)} placeholder={ll.inzetPlaceholder}/>
@@ -1538,6 +1543,17 @@ function ScopeTab({data:d,set}){
           <input type="file" accept="image/*" multiple onChange={e=>onPickPhImg(i,e)} style={{display:'none'}}/>
         </label>
       </div>
+      {(ph.images||[]).length>0&&<div style={{marginBottom:10}}>
+        <div className="flex g8" style={{alignItems:'center',marginBottom:6}}>
+          <span className="sm">{L==='nl'?'Afbeeldingen per rij:':'Images per row:'}</span>
+          {[[1,L==='nl'?'1 (volledige breedte)':'1 (full width)'],[2,'2'],[3,'3']].map(([n,lab])=>{const on=scopeCols((ph.images||[]).length,ph.imgCols)===n;return <button key={n} className="btn btn-xs btn-g" style={on?{borderColor:'#071412',color:'#071412',fontWeight:700}:null} onClick={()=>upPhase(i,'imgCols',n)}>{lab}</button>;})}
+        </div>
+        <div className="sm muted" style={{marginBottom:4}}>{L==='nl'?'Zo komt het op het blad:':'As it appears on the page:'}</div>
+        <div style={{background:'#f6f5f1',border:'1px solid #e0dfd8',borderRadius:6,padding:'14px 18px',maxWidth:680}}>
+          <div style={{fontSize:14,lineHeight:1.65,color:'#2b302f'}}><strong style={{fontWeight:600}}>{phaseName(ph)}. </strong>{t(ph.description,L)}</div>
+          <ScopeImgs imgs={(ph.images||[]).filter(x=>x&&x.src).map(x=>({src:x.src,caption:t(x.caption,L)}))} cols={ph.imgCols} muted="#7a807e"/>
+        </div>
+      </div>}
       <div className="fg" style={{marginTop:10}}>
         <label className="flex g8" style={{alignItems:'center'}}>{L==='nl'?'Omschrijving in de kostenregel':'Description in the cost line'}
           <span style={{fontWeight:400,fontSize:12}}><input type="checkbox" checked={!!ph.costDescOff} onChange={e=>upPhase(i,'costDescOff',e.target.checked)} style={{width:14,height:14,marginRight:4,verticalAlign:'middle'}}/>{L==='nl'?'geen omschrijving tonen':'show no description'}</span></label>
@@ -2331,6 +2347,7 @@ function DeliverablesTab({data:d,set}){
 }
 
 // ── Preview (Whispers format) ──
+function fmtCost(ln,L){return ln.free&&!(Math.abs(+ln.total||0)>=0.005)?(L==='en'?'Free':'Gratis'):fmtE(ln.total);}
 function buildFinancialLines(d,totals,L){
   // Build client-friendly lump-sum line items (no hourly rates visible)
   const lines=[];
@@ -2351,19 +2368,22 @@ function buildFinancialLines(d,totals,L){
     if(ph.enabled===false)return;
     const pd=totals.phaseData[pi]||{};
     const total=(pd.total||0)+(extraByPhase[ph.id]||0);
-    if(total<=0.005)return;
-    lines.push({desc:pn(ph),sub:ph.costDescOff?'':((t(ph.costDesc,L)||'').trim()||(t(ph.description,L)||'').trim()),total,key:'ph:'+(ph.id||pi)});
+    // Gratis aangeboden: uren/dagen ingevuld maar tarief op € 0 → toon de regel met 'Gratis'.
+    const free=total<=0.005&&(ph.items||[]).some(it=>(+it.qty||0)>0&&!((+it.extRate||0)>0));
+    if(total<=0.005&&!free)return;
+    lines.push({free,desc:pn(ph),sub:ph.costDescOff?'':((t(ph.costDesc,L)||'').trim()||(t(ph.description,L)||'').trim()),total,key:'ph:'+(ph.id||pi)});
   });
 
   // Niet-gekoppelde inkoop/onderaannemers → aparte klantregels (met optionele "toon als"-groepering).
   const ext=[];
-  (d.procOTS||[]).forEach(it=>{if(!it.amount||isTagged(it))return;const h=(it.amount||0)*(it.handlingPct||0);ext.push({desc:it.desc||(L==='nl'?'Materialen':'Materials'),total:it.amount+h,showAs:it.showAs,id:it.id});});
-  (d.procCustom||[]).forEach(it=>{if(!it.amount||isTagged(it))return;const h=(it.amount||0)*(it.handlingPct||0);const r=(it.amount||0)*(it.riskPct||0);ext.push({desc:it.desc||(L==='nl'?'Maatwerk':'Custom materials'),total:it.amount+h+r,showAs:it.showAs,id:it.id});});
-  (d.subs||[]).forEach(it=>{if(!it.amount||isTagged(it))return;const c=(it.amount||0)*(it.coordPct||COORD_MARGIN);ext.push({desc:it.desc||(L==='nl'?'Onderaannemer':'Subcontractor'),total:it.amount+c,showAs:it.showAs,id:it.id});});
+  const isFreeItem=it=>!(+it.amount)&&!!String(it.desc||it.supplier||it.name||'').trim();
+  (d.procOTS||[]).forEach(it=>{if((!it.amount&&!isFreeItem(it))||isTagged(it))return;const h=(it.amount||0)*(it.handlingPct||0);ext.push({desc:it.desc||(L==='nl'?'Materialen':'Materials'),total:it.amount+h,showAs:it.showAs,id:it.id});});
+  (d.procCustom||[]).forEach(it=>{if((!it.amount&&!isFreeItem(it))||isTagged(it))return;const h=(it.amount||0)*(it.handlingPct||0);const r=(it.amount||0)*(it.riskPct||0);ext.push({desc:it.desc||(L==='nl'?'Maatwerk':'Custom materials'),total:it.amount+h+r,showAs:it.showAs,id:it.id});});
+  (d.subs||[]).forEach(it=>{if((!it.amount&&!isFreeItem(it))||isTagged(it))return;const c=(it.amount||0)*(it.coordPct||COORD_MARGIN);ext.push({desc:it.desc||(L==='nl'?'Onderaannemer':'Subcontractor'),total:it.amount+c,showAs:it.showAs,id:it.id});});
   const groupIdx={};
   ext.forEach(e=>{const g=(e.showAs||'').trim();
-    if(g){if(g in groupIdx){lines[groupIdx[g]].total+=e.total;}else{groupIdx[g]=lines.length;lines.push({desc:g,total:e.total,key:'grp:'+g});}}
-    else{lines.push({desc:e.desc,total:e.total,key:'ext:'+(e.id||e.desc)});}
+    if(g){if(g in groupIdx){lines[groupIdx[g]].total+=e.total;}else{groupIdx[g]=lines.length;lines.push({desc:g,total:e.total,free:e.total<0.005,key:'grp:'+g});}}
+    else{lines.push({desc:e.desc,total:e.total,free:e.total<0.005,key:'ext:'+(e.id||e.desc)});}
   });
 
   // Installation & travel: a short client-facing breakdown (labour / travel / lodging /
@@ -2383,8 +2403,8 @@ function buildFinancialLines(d,totals,L){
 
   // Apply the user's custom display order (from the preview's move-up/down controls). Keys not
   // present in costOrder keep their natural position (stable sort), so new lines land sensibly.
-  // Regels van € 0 (of 'gratis') tonen we nooit aan de klant.
-  for(let i=lines.length-1;i>=0;i--){if(Math.abs(+lines[i].total||0)<0.005)lines.splice(i,1);}
+  // Regels van € 0 tonen we alleen als ze bewust gratis zijn aangeboden (omschrijving ingevuld, bedrag € 0).
+  for(let i=lines.length-1;i>=0;i--){const l=lines[i];const z=Math.abs(+l.total||0)<0.005;if(!z)l.free=false;else if(l.key&&/^(inst:|grp:)/.test(l.key)&&!l.free)lines.splice(i,1);else if(!l.free)lines.splice(i,1);}
   const order=Array.isArray(d.costOrder)?d.costOrder:[];
   if(order.length){
     lines.forEach((l,i)=>l._i=i);
@@ -2399,11 +2419,13 @@ function buildFinancialLines(d,totals,L){
   return lines;
 }
 
-function ScopeImgs({imgs,muted}){
+function scopeCols(n,cols){const c=+cols||0;return c>=1?Math.min(3,c):(n===1?1:2);}
+function ScopeImgs({imgs,muted,cols}){
   if(!imgs||!imgs.length)return null;
-  return <div style={{display:'grid',gridTemplateColumns:imgs.length===1?'1fr':'1fr 1fr',gap:16,alignItems:'start',marginTop:10}}>
+  const c=scopeCols(imgs.length,cols);const mh=c===1?300:c===2?230:170;
+  return <div style={{display:'grid',gridTemplateColumns:'repeat('+c+',1fr)',gap:16,alignItems:'start',marginTop:10}}>
     {imgs.map((im,i)=><figure key={i} style={{margin:0}}>
-      <img src={im.src} style={{width:'100%',maxHeight:imgs.length===1?300:230,objectFit:'contain',objectPosition:'left top',borderRadius:4,display:'block'}}/>
+      <img src={im.src} style={{width:'100%',maxHeight:mh,objectFit:'contain',objectPosition:'left top',borderRadius:4,display:'block'}}/>
       {im.caption&&<figcaption style={{fontSize:12,color:muted,marginTop:6,lineHeight:1.4}}>{im.caption}</figcaption>}
     </figure>)}
   </div>;
@@ -2461,12 +2483,12 @@ function QuoteDoc({T,L,editable,onMove}){
         {T.isMulti&&T.options?T.options.map((opt,oi)=><div key={opt.label} style={{marginTop:oi?26:0}}>
           <Eyebrow mb={10}>{opt.title}</Eyebrow>
           {opt.scope.length>0
-            ?opt.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} muted={muted}/></div>)
+            ?opt.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} cols={s.cols} muted={muted}/></div>)
             :(opt.phaseNames||[]).map((nm,i)=><div key={i} style={{display:'flex',gap:10,fontSize:14,lineHeight:1.6,color:body,marginTop:i?6:0}}><span style={{color:muted}}>·</span><span>{nm}</span></div>)}
           {opt.effort&&<div style={{fontSize:13,color:sec,marginTop:10}}>{(NL?'Inzet: ':'Effort: ')+opt.effort}</div>}
         </div>):<>
           {T.scope.length>0
-            ?T.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} muted={muted}/></div>)
+            ?T.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} cols={s.cols} muted={muted}/></div>)
             :(T.phaseNames||[]).map((nm,i)=><div key={i} style={{display:'flex',gap:10,fontSize:14,lineHeight:1.6,color:body,marginTop:i?6:0}}><span style={{color:muted}}>·</span><span>{nm}</span></div>)}
           {T.effort&&<div style={{fontSize:13,color:sec,marginTop:10}}>{(NL?'Inzet: ':'Effort: ')+T.effort}</div>}
         </>}
@@ -2679,7 +2701,7 @@ function PreviewTab_OLD({data:d}){
       <tbody>
         {finLines.map((ln,i)=><tr key={i}>
           <td>{ln.desc}{ln.sub&&<div style={{fontSize:11,color:'#777',marginTop:2}}>{ln.sub}</div>}</td>
-          <td style={{textAlign:'right'}}>{fmtE(ln.total)}</td>
+          <td style={{textAlign:'right'}}>{fmtCost(ln,L)}</td>
         </tr>)}
         <tr style={{fontWeight:700,borderTop:'2px solid #111'}}>
           <td>{ll.totaalLabel}</td>
@@ -2831,12 +2853,12 @@ function buildQuoteDocDef(D, logoImg){
       c.push({text:[{text:(s.lead?s.lead+' ':''),font:'I6',color:body},{text:s.body||'',color:body}],fontSize:14*k,lineHeight:1.65,margin:[0,i?6:topMargin,0,0],unbreakable:true});
       var si=(s.images||[]).filter(function(im){return im&&im.src;});
       if(si.length){
-        var sw1=si.length===1?CW:(CW-16)/2;
-        for(var _q=0;_q<si.length;_q+=si.length===1?1:2){
-          var pr=si.slice(_q,_q+(si.length===1?1:2));
-          var cl=pr.map(function(im){return {width:'*',stack:[{image:im.src,fit:[sw1,si.length===1?260:190]},im.caption?{text:im.caption,fontSize:11*k,color:muted,margin:[0,4,0,0],lineHeight:1.4}:{text:''}]};});
-          if(cl.length===1&&si.length>1)cl.push({width:'*',text:''});
-          c.push({columns:cl,columnGap:16,margin:[0,_q>0?10:8,0,0],unbreakable:true});
+        var nc=scopeCols(si.length,s.cols),gap=16,sw1=(CW-gap*(nc-1))/nc,mh=nc===1?260:nc===2?190:140;
+        for(var _q=0;_q<si.length;_q+=nc){
+          var pr=si.slice(_q,_q+nc);
+          var cl=pr.map(function(im){return {width:'*',stack:[{image:im.src,fit:[sw1,mh]},im.caption?{text:im.caption,fontSize:11*k,color:muted,margin:[0,4,0,0],lineHeight:1.4}:{text:''}]};});
+          while(cl.length<nc)cl.push({width:'*',text:''});
+          c.push({columns:cl,columnGap:gap,margin:[0,_q>0?10:8,0,0],unbreakable:true});
         }
       }
     });
@@ -2962,13 +2984,13 @@ function mapQuoteToTokens(d){
   // Per-bundle scope+cost tokens — used both for the single-option fallback and for each option.
   const tokensForBundle=(bn)=>{
     const bActive=bn.phases.filter(p=>p.enabled!==false);
-    const bScope=bActive.filter(ph=>t(ph.description,L)||(ph.images&&ph.images.length)).map(ph=>({lead:(ph.customName||t(ph.name,L))+'.',body:t(ph.description,L),images:(ph.images||[]).filter(im=>im&&im.src).map(im=>({src:im.src,caption:t(im.caption,L)}))}));
+    const bScope=bActive.filter(ph=>t(ph.description,L)||(ph.images&&ph.images.length)).map(ph=>({lead:(ph.customName||t(ph.name,L))+'.',body:t(ph.description,L),images:(ph.images||[]).filter(im=>im&&im.src).map(im=>({src:im.src,caption:t(im.caption,L)})),cols:ph.imgCols||0}));
     const bPhaseNames=[...bActive.map(ph=>ph.customName||t(ph.name,L)),...steps.map(sx=>t(sx.name,L))].filter(Boolean);
     const bEffort=(bActive.find(ph=>ph.effort)||{}).effort||'';
     const bTotals=calcTotals(bn);
     // costOrder lives on the top-level doc; inject it so option bundles honour the same order.
     const bFinLines=buildFinancialLines(bn.costOrder?bn:{...bn,costOrder:d.costOrder},bTotals,L);
-    const bCostItems=bFinLines.map(ln=>({d:ln.desc||'',s:ln.sub||'',a:fmtE(ln.total),k:ln.key}));
+    const bCostItems=bFinLines.map(ln=>({d:ln.desc||'',s:ln.sub||'',a:fmtCost(ln,L),k:ln.key}));
     return {scope:bScope,phaseNames:bPhaseNames,effort:bEffort,cost_items:bCostItems,grandClient:bTotals.grandClient,total:fmtE(bTotals.grandClient)};
   };
   const base=tokensForBundle(bundle);
