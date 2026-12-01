@@ -1,0 +1,117 @@
+/* teal-app.css v1 (2026-12-01)
+   Shared app layer of the TEAL Design System (November 2026) for the internal
+   tools: Planner, Offertes, Manuals. Canonical copy: Desktop/Claude/brand/teal-app.css.
+   Each app keeps a copy; change it here first, then copy it into the apps.
+   Rules: ink + paper + one signal. Inter 300/400/500, never heavier.
+   Square buttons, 2px fields, 4px only for images. Hairlines, no shadows. No emoji. */
+
+:root{
+  --teal-ink:#05100e; --teal-ink-2:#0b1816;
+  --teal-paper:#f5f5f3; --teal-paper-2:#ebebe8; --teal-surface:#fafaf8;
+  --teal-line:#e0e0dd; --teal-mist:#eefaf5;
+  --teal-accent:#6fc6c2; --teal-accent-deep:#0f4f52;
+  --signal:#00b3a3; --on-signal:#05100e;
+  --danger:#a8431f; --danger-tint:#f6e4de; --amber:#e6b453;
+
+  --bg-1:var(--teal-paper); --bg-2:var(--teal-paper-2); --bg-ink:var(--teal-ink);
+  --fg-1:var(--teal-ink); --fg-2:#4a4f4e; --fg-3:#7a807e;
+  --fg-on-dark-1:var(--teal-paper); --fg-on-dark-2:#b8bfbd;
+  --line-1:var(--teal-line); --line-2:#cbcbc7; --line-on-dark:#2c3230;
+  --shadow-pop:0 12px 32px rgba(5,16,14,.12);
+
+  --s-1:4px; --s-2:8px; --s-3:12px; --s-4:16px; --s-5:24px; --s-6:32px; --s-7:48px; --s-8:64px;
+  --r-0:0; --r-field:2px; --r-media:4px;
+  --font-sans:'Inter',-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;
+  --font-mono:'JetBrains Mono',ui-monospace,'SF Mono',Menlo,monospace;
+  --ease:cubic-bezier(.22,1,.36,1); --dur:150ms;
+  --bar-h:52px; --ctl-h:36px;
+}
+
+/* ---------- base ---------- */
+html,body{background:var(--bg-1);color:var(--fg-1);font-family:var(--font-sans);-webkit-font-smoothing:antialiased;font-feature-settings:'ss01','cv11'}
+.ta-mono{font-family:var(--font-mono)}
+.ta-num{font-variant-numeric:tabular-nums}
+:where(button,a,[tabindex]):focus-visible{outline:2px solid var(--teal-accent-deep);outline-offset:2px}
+
+/* ---------- type ---------- */
+.ta-eyebrow,.ta-label{font:500 11px/1.2 var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-2)}
+.ta-label{display:inline-block;padding-top:8px;border-top:1px solid var(--fg-1)}
+.ta-meta{font:400 11px/1.2 var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2)}
+.ta-h1{font-size:clamp(32px,4.2vw,52px);font-weight:300;letter-spacing:-.02em;line-height:1.05;margin:0}
+.ta-h2{font-size:28px;font-weight:300;letter-spacing:-.01em;line-height:1.15;margin:0}
+.ta-h3{font-size:20px;font-weight:300;line-height:1.2;margin:0}
+.ta-fig{font-size:clamp(48px,6vw,80px);font-weight:300;letter-spacing:-.03em;line-height:.95;font-variant-numeric:tabular-nums}
+.ta-val{font-size:28px;font-weight:300;letter-spacing:-.01em;font-variant-numeric:tabular-nums}
+.ta-sub{font-size:12px;color:var(--fg-3)}
+
+/* ---------- shell: top bar ---------- */
+.ta-bar{position:sticky;top:0;z-index:100;display:flex;align-items:center;gap:var(--s-5);min-height:var(--bar-h);padding:0 var(--s-5);padding-top:env(safe-area-inset-top,0px);background:var(--bg-1);border-bottom:1px solid var(--line-1)}
+.ta-brand{display:flex;align-items:center;gap:10px;color:var(--fg-1);text-decoration:none;background:none;border:0;padding:0;cursor:pointer;flex:0 0 auto}
+.ta-brand svg{height:18px;width:auto;display:block}
+.ta-brand span{font-size:17px;font-weight:300;letter-spacing:-.01em}
+.ta-nav{display:flex;gap:var(--s-5);align-self:stretch;overflow-x:auto;scrollbar-width:none}
+.ta-nav a,.ta-nav button{display:flex;align-items:center;font:400 14px var(--font-sans);color:var(--fg-1);text-decoration:none;background:none;border:0;border-bottom:1px solid transparent;padding:0;cursor:pointer;white-space:nowrap;transition:border-color var(--dur) var(--ease)}
+.ta-nav a:hover,.ta-nav button:hover{border-bottom-color:var(--line-2)}
+.ta-nav [aria-current]{border-bottom-color:var(--fg-1)}
+.ta-spacer{flex:1}
+.ta-switch{display:flex;gap:2px;flex:0 0 auto}
+.ta-switch a{font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);text-decoration:none;padding:4px 6px}
+.ta-switch a:hover{color:var(--fg-1)}
+.ta-switch a[aria-current]{color:var(--fg-1)}
+
+/* ---------- section tabs (second row) ---------- */
+.ta-tabs{display:flex;gap:var(--s-5);padding:0 var(--s-5);border-bottom:1px solid var(--line-1);background:var(--bg-1);overflow-x:auto;scrollbar-width:none}
+.ta-tabs button,.ta-tabs a{font:400 14px var(--font-sans);color:var(--fg-2);background:none;border:0;border-bottom:1px solid transparent;margin-bottom:-1px;padding:12px 0;cursor:pointer;white-space:nowrap;text-decoration:none}
+.ta-tabs button:hover,.ta-tabs a:hover{color:var(--fg-1)}
+.ta-tabs [aria-current],.ta-tabs .on{color:var(--fg-1);border-bottom-color:var(--fg-1)}
+.ta-tabs .i{font:400 11px var(--font-mono);color:var(--fg-3);margin-right:6px}
+
+/* ---------- buttons ---------- */
+.ta-btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:var(--ctl-h);padding:0 14px;font:500 13px var(--font-sans);color:var(--fg-1);background:transparent;border:1px solid var(--line-2);border-radius:0;cursor:pointer;white-space:nowrap;text-decoration:none;transition:background var(--dur) var(--ease),color var(--dur) var(--ease),border-color var(--dur) var(--ease)}
+.ta-btn:hover{background:var(--bg-2)}
+.ta-btn:active{transition-duration:60ms}
+.ta-btn:disabled{opacity:.45;cursor:default}
+.ta-btn.primary{background:var(--fg-1);color:var(--teal-paper);border-color:var(--fg-1)}
+.ta-btn.primary:hover{background:var(--teal-accent-deep);border-color:var(--teal-accent-deep)}
+.ta-btn.ghost{border-color:transparent}
+.ta-btn.ghost:hover{background:var(--bg-2)}
+.ta-btn.signal{background:var(--signal);border-color:var(--signal);color:var(--on-signal)}
+.ta-btn.danger{color:var(--danger);border-color:transparent}
+.ta-btn.danger:hover{background:var(--danger-tint)}
+.ta-btn.sm{height:28px;padding:0 10px;font-size:12px}
+@media (pointer:coarse){.ta-btn{min-height:44px}.ta-btn.sm{min-height:36px}}
+
+/* ---------- fields ---------- */
+.ta-field,.ta-fields input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),.ta-fields select,.ta-fields textarea{height:var(--ctl-h);padding:0 12px;font:400 14px var(--font-sans);color:var(--fg-1);background:var(--teal-surface);border:1px solid var(--line-2);border-radius:var(--r-field);transition:border-color var(--dur) var(--ease)}
+.ta-fields textarea,textarea.ta-field{height:auto;min-height:88px;padding:10px 12px;line-height:1.5}
+.ta-field:focus,.ta-fields input:focus,.ta-fields select:focus,.ta-fields textarea:focus{outline:0;border-color:var(--fg-1)}
+.ta-field::placeholder,.ta-fields ::placeholder{color:var(--fg-3)}
+input[type=checkbox],input[type=radio]{accent-color:var(--fg-1)}
+
+/* ---------- cells, rules ---------- */
+.ta-cells{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));border-bottom:1px solid var(--line-1)}
+.ta-cells>*{padding:18px 20px 20px 0}
+.ta-cells>*+*{padding-left:20px;border-left:1px solid var(--line-1)}
+.ta-rule{border:0;border-top:1px solid var(--line-1);margin:0}
+
+/* ---------- table ---------- */
+.ta-table{width:100%;border-collapse:collapse}
+.ta-table th{font:500 11px var(--font-mono);letter-spacing:.14em;text-transform:uppercase;color:var(--fg-2);text-align:left;padding:0 12px 8px 0;border-bottom:1px solid var(--fg-1);white-space:nowrap}
+.ta-table td{padding:12px 12px 12px 0;border-bottom:1px solid var(--line-1);vertical-align:middle}
+.ta-table .num{text-align:right;font-variant-numeric:tabular-nums}
+
+/* ---------- status ---------- */
+.ta-led{display:inline-block;width:7px;height:7px;border-radius:50%;background:var(--signal);flex:0 0 auto}
+.ta-led.off{background:var(--line-2)}
+.ta-led.bad{background:var(--danger)}
+.ta-led.warn{background:var(--amber)}
+.ta-status{display:inline-flex;align-items:center;gap:6px;font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2);white-space:nowrap}
+.ta-status.bad{color:var(--danger)}
+
+/* ---------- popovers / menus ---------- */
+.ta-pop{background:var(--bg-1);border:1px solid var(--line-2);box-shadow:var(--shadow-pop);padding:4px}
+.ta-pop button,.ta-pop a{display:flex;width:100%;text-align:left;font:400 13px var(--font-sans);color:var(--fg-1);background:none;border:0;padding:8px 10px;cursor:pointer;text-decoration:none}
+.ta-pop button:hover,.ta-pop a:hover{background:var(--bg-2)}
+
+@media (prefers-reduced-motion:reduce){*{transition-duration:.01ms!important;animation-duration:.01ms!important}}
+@media (max-width:760px){.ta-bar{gap:var(--s-4);padding:0 var(--s-4)}.ta-tabs{padding:0 var(--s-4)}.ta-switch{display:none}}
