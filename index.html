@@ -1370,6 +1370,9 @@ function ProjectTab({data:d,set}){
       </div>
       <div className="row">
         <div className="fg"><label>{ll.datum}</label><input type="date" value={d.project.date} onChange={e=>up('date',e.target.value)}/></div>
+        <div className="fg"><label>{L==='nl'?'Oplevering (verwacht)':'Expected delivery'}</label>
+          <div className="flex g8" style={{alignItems:'center'}}><input type="date" value={d.project.deliveryDate||''} onChange={e=>up('deliveryDate',e.target.value)}/>{d.project.deliveryDate&&<button className="btn btn-sm btn-g" onClick={()=>up('deliveryDate','')}>×</button>}</div>
+          <div className="sm muted" style={{marginTop:2}}>{L==='nl'?'Leeg = berekend uit de planning.':'Empty = calculated from the timeline.'}</div></div>
         <div className="fg"><label>{ll.locatie||'Locatie'}</label><input value={d.project.location||''} onChange={e=>up('location',e.target.value)} placeholder={d.lang==='nl'?'bijv. Den Haag':'e.g. The Hague'}/></div>
       </div>
       <div className="row">
@@ -1469,6 +1472,15 @@ const COMMON_ASSUMP=[
 function ScopeTab({data:d,set}){
   const L=d.lang;const ll=L_(L);
   const upPhase=(i,k,v)=>{const p=[...d.phases];p[i]={...p[i],[k]:v};set({...d,phases:p})};
+  const upCostDesc=(i,v)=>{const p=[...d.phases];const o=p[i].costDesc||{nl:'',en:''};const n=typeof o==='string'?{nl:o,en:o}:{...o};n[L]=v;p[i]={...p[i],costDesc:n};set({...d,phases:p})};
+  const setPhImgs=(i,arr)=>{const p=[...d.phases];p[i]={...p[i],images:arr};set({...d,phases:p})};
+  const addPhImgs=(i,urls)=>setPhImgs(i,[...((d.phases[i]||{}).images||[]),...urls.map(src=>({id:uid(),src,caption:{nl:'',en:''}}))]);
+  const upPhImgCaption=(i,j,v)=>{const a=((d.phases[i]||{}).images||[]).map(x=>({...x}));const o=a[j].caption||{nl:'',en:''};a[j]={...a[j],caption:{...(typeof o==='string'?{nl:o,en:o}:o),[L]:v}};setPhImgs(i,a);};
+  const delPhImg=(i,j)=>setPhImgs(i,((d.phases[i]||{}).images||[]).filter((_,k)=>k!==j));
+  const imgsFrom=(files)=>Promise.all([...files].filter(f=>/^image\//.test(f.type)).map(f=>imgToDataUrlFree(f)));
+  const onPickPhImg=(i,e)=>{const fl=[...(e.target.files||[])];e.target.value='';imgsFrom(fl).then(u=>u.length&&addPhImgs(i,u));};
+  const onDropPhImg=(i,e)=>{e.preventDefault();imgsFrom((e.dataTransfer&&e.dataTransfer.files)||[]).then(u=>u.length&&addPhImgs(i,u));};
+  const onPastePhImg=(i,e)=>{const its=(e.clipboardData&&e.clipboardData.items)||[];const fl=[];for(const it of its){if(/^image\//.test(it.type)){const f=it.getAsFile();if(f)fl.push(f);}}if(fl.length){e.preventDefault();imgsFrom(fl).then(u=>addPhImgs(i,u));}};
   const upDesc=(i,v)=>{const p=[...d.phases];const o=p[i].description||{nl:'',en:''};const n=typeof o==='string'?{nl:o,en:o}:{...o};n[L]=v;p[i]={...p[i],description:n};set({...d,phases:p})};
   const phaseName=(ph)=>ph.customName||t(ph.name,L);
   const ax=d.annexes||{};
@@ -1514,6 +1526,23 @@ function ScopeTab({data:d,set}){
       <div className="fg">
         <label>{ll.activiteiten}</label>
         <textarea value={t(ph.description,L)} onChange={e=>upDesc(i,e.target.value)} rows={3}/>
+      </div>
+      <div className="flex g8" style={{flexWrap:'wrap',alignItems:'flex-start',marginBottom:6}}>
+        {(ph.images||[]).map((im,j)=><div key={im.id||j} style={{width:150}}>
+          <img src={im.src} style={{width:'100%',aspectRatio:'4 / 3',objectFit:'contain',background:'#f6f5f1',borderRadius:4,display:'block',border:'1px solid #e0e0de'}}/>
+          <input value={t(im.caption,L)} onChange={e=>upPhImgCaption(i,j,e.target.value)} placeholder={L==='nl'?'Bijschrift':'Caption'} style={{width:'100%',marginTop:4,fontSize:12}}/>
+          <button className="btn btn-sm btn-g" onClick={()=>delPhImg(i,j)} style={{marginTop:4}}>× {L==='nl'?'Verwijder':'Remove'}</button>
+        </div>)}
+        <label className="btn btn-sm btn-g" style={{cursor:'pointer',display:'inline-block'}} tabIndex={0} onPaste={e=>onPastePhImg(i,e)} onDrop={e=>onDropPhImg(i,e)} onDragOver={e=>e.preventDefault()} title={L==='nl'?'Kies, plak of sleep een afbeelding':'Pick, paste or drop an image'}>
+          + {L==='nl'?'Afbeelding bij deze fase':'Image for this phase'}
+          <input type="file" accept="image/*" multiple onChange={e=>onPickPhImg(i,e)} style={{display:'none'}}/>
+        </label>
+      </div>
+      <div className="fg" style={{marginTop:10}}>
+        <label className="flex g8" style={{alignItems:'center'}}>{L==='nl'?'Omschrijving in de kostenregel':'Description in the cost line'}
+          <span style={{fontWeight:400,fontSize:12}}><input type="checkbox" checked={!!ph.costDescOff} onChange={e=>upPhase(i,'costDescOff',e.target.checked)} style={{width:14,height:14,marginRight:4,verticalAlign:'middle'}}/>{L==='nl'?'geen omschrijving tonen':'show no description'}</span></label>
+        <textarea value={t(ph.costDesc,L)} onChange={e=>upCostDesc(i,e.target.value)} rows={2} disabled={!!ph.costDescOff} placeholder={t(ph.description,L)||(L==='nl'?'Leeg = zelfde tekst als de scope hierboven':'Empty = same text as the scope above')}/>
+        <div className="sm muted" style={{marginTop:2}}>{L==='nl'?'Leeg laten = de scope-tekst wordt overgenomen. Typ hier eigen tekst voor onder het bedrag in de kostentabel.':'Leave empty to reuse the scope text. Type your own text to show under the line in the cost table.'}</div>
       </div>
     </div>)}
   </div>
@@ -2214,7 +2243,7 @@ function imgToDataUrl(blob){
         else{sw=w;sh=Math.round(w/R);sx=0;sy=0;}                          // taller than target: keep the top
         var outW=Math.min(1400,sw),outH=Math.round(outW/R);
         var cv=document.createElement('canvas');cv.width=outW;cv.height=outH;
-        cv.getContext('2d').drawImage(img,sx,sy,sw,sh,0,0,outW,outH);
+        var cx0=cv.getContext('2d');cx0.fillStyle='#f6f5f1';cx0.fillRect(0,0,outW,outH);cx0.drawImage(img,sx,sy,sw,sh,0,0,outW,outH);
         res(cv.toDataURL('image/jpeg',0.82));
       }catch(e){res(String(r.result));}
     };img.onerror=function(){rej(new Error('bad image'));};img.src=String(r.result);};
@@ -2230,7 +2259,7 @@ function imgToDataUrlFree(blob,maxW){
       try{
         var w=img.width,h=img.height,outW=Math.min(maxW,w),outH=Math.round(outW*h/w);
         var cv=document.createElement('canvas');cv.width=outW;cv.height=outH;
-        cv.getContext('2d').drawImage(img,0,0,outW,outH);
+        var cx1=cv.getContext('2d');cx1.fillStyle='#f6f5f1';cx1.fillRect(0,0,outW,outH);cx1.drawImage(img,0,0,outW,outH);
         res(cv.toDataURL('image/jpeg',0.82));
       }catch(e){res(String(r.result));}
     };img.onerror=function(){rej(new Error('bad image'));};img.src=String(r.result);};
@@ -2323,7 +2352,7 @@ function buildFinancialLines(d,totals,L){
     const pd=totals.phaseData[pi]||{};
     const total=(pd.total||0)+(extraByPhase[ph.id]||0);
     if(total<=0.005)return;
-    lines.push({desc:pn(ph),sub:(t(ph.description,L)||'').trim(),total,key:'ph:'+(ph.id||pi)});
+    lines.push({desc:pn(ph),sub:ph.costDescOff?'':((t(ph.costDesc,L)||'').trim()||(t(ph.description,L)||'').trim()),total,key:'ph:'+(ph.id||pi)});
   });
 
   // Niet-gekoppelde inkoop/onderaannemers → aparte klantregels (met optionele "toon als"-groepering).
@@ -2370,6 +2399,15 @@ function buildFinancialLines(d,totals,L){
   return lines;
 }
 
+function ScopeImgs({imgs,muted}){
+  if(!imgs||!imgs.length)return null;
+  return <div style={{display:'grid',gridTemplateColumns:imgs.length===1?'1fr':'1fr 1fr',gap:16,alignItems:'start',marginTop:10}}>
+    {imgs.map((im,i)=><figure key={i} style={{margin:0}}>
+      <img src={im.src} style={{width:'100%',maxHeight:imgs.length===1?300:230,objectFit:'contain',objectPosition:'left top',borderRadius:4,display:'block'}}/>
+      {im.caption&&<figcaption style={{fontSize:12,color:muted,marginTop:6,lineHeight:1.4}}>{im.caption}</figcaption>}
+    </figure>)}
+  </div>;
+}
 function QuoteDoc({T,L,editable,onMove}){
   const NL=L==='nl';const ll=L_(L);
   const ink='#05100e',body='#2b302f',sec='#4a4f4e',muted='#7a807e',faint='#9aa09e',hair='#e5e4e0',paper='#f6f5f1',track='#ecebe6',grid='#dedcd5',mono="'JetBrains Mono',monospace";
@@ -2423,12 +2461,12 @@ function QuoteDoc({T,L,editable,onMove}){
         {T.isMulti&&T.options?T.options.map((opt,oi)=><div key={opt.label} style={{marginTop:oi?26:0}}>
           <Eyebrow mb={10}>{opt.title}</Eyebrow>
           {opt.scope.length>0
-            ?opt.scope.map((s,i)=><div key={i} style={{fontSize:14,lineHeight:1.65,color:body,marginTop:i?10:0}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div>)
+            ?opt.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} muted={muted}/></div>)
             :(opt.phaseNames||[]).map((nm,i)=><div key={i} style={{display:'flex',gap:10,fontSize:14,lineHeight:1.6,color:body,marginTop:i?6:0}}><span style={{color:muted}}>·</span><span>{nm}</span></div>)}
           {opt.effort&&<div style={{fontSize:13,color:sec,marginTop:10}}>{(NL?'Inzet: ':'Effort: ')+opt.effort}</div>}
         </div>):<>
           {T.scope.length>0
-            ?T.scope.map((s,i)=><div key={i} style={{fontSize:14,lineHeight:1.65,color:body,marginTop:i?10:0}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div>)
+            ?T.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} muted={muted}/></div>)
             :(T.phaseNames||[]).map((nm,i)=><div key={i} style={{display:'flex',gap:10,fontSize:14,lineHeight:1.6,color:body,marginTop:i?6:0}}><span style={{color:muted}}>·</span><span>{nm}</span></div>)}
           {T.effort&&<div style={{fontSize:13,color:sec,marginTop:10}}>{(NL?'Inzet: ':'Effort: ')+T.effort}</div>}
         </>}
@@ -2789,7 +2827,19 @@ function buildQuoteDocDef(D, logoImg){
   // a whole flow across pages.
   c.push({stack:[secHead(nx(),L('Werkzaamheden','Scope of work'))],margin:[0,26,0,0]});
   function scopeBlock(sc,phN,eff,topMargin){
-    if(sc&&sc.length)sc.forEach(function(s,i){c.push({text:[{text:(s.lead?s.lead+' ':''),font:'I6',color:body},{text:s.body||'',color:body}],fontSize:14*k,lineHeight:1.65,margin:[0,i?6:topMargin,0,0],unbreakable:true});});
+    if(sc&&sc.length)sc.forEach(function(s,i){
+      c.push({text:[{text:(s.lead?s.lead+' ':''),font:'I6',color:body},{text:s.body||'',color:body}],fontSize:14*k,lineHeight:1.65,margin:[0,i?6:topMargin,0,0],unbreakable:true});
+      var si=(s.images||[]).filter(function(im){return im&&im.src;});
+      if(si.length){
+        var sw1=si.length===1?CW:(CW-16)/2;
+        for(var _q=0;_q<si.length;_q+=si.length===1?1:2){
+          var pr=si.slice(_q,_q+(si.length===1?1:2));
+          var cl=pr.map(function(im){return {width:'*',stack:[{image:im.src,fit:[sw1,si.length===1?260:190]},im.caption?{text:im.caption,fontSize:11*k,color:muted,margin:[0,4,0,0],lineHeight:1.4}:{text:''}]};});
+          if(cl.length===1&&si.length>1)cl.push({width:'*',text:''});
+          c.push({columns:cl,columnGap:16,margin:[0,_q>0?10:8,0,0],unbreakable:true});
+        }
+      }
+    });
     else if(phN&&phN.length)phN.forEach(function(nm,i){c.push({columns:[{width:'auto',text:'·',color:muted,fontSize:14*k},{width:'*',text:nm,fontSize:14*k,color:body,lineHeight:1.6}],columnGap:7.5,margin:[0,i?4:topMargin,0,0],unbreakable:true});});
     if(eff)c.push({text:L('Inzet: ','Effort: ')+eff,fontSize:13*k,color:sec,margin:[0,6,0,0]});
   }
@@ -2908,11 +2958,11 @@ function mapQuoteToTokens(d){
   active.forEach(ph=>{const sw=ph.startWeek||0,dw=ph.durationWeeks||4;tasks.push({name:ph.tlTitle||ph.customName||t(ph.name,L),left:sw/totalWeeks,width:dw/totalWeeks,color:'#05100e',label:ph.barLabel||''});});
   steps.forEach(sx=>{const sw=sx.startWeek||0,dw=sx.durationWeeks||1;tasks.push({name:t(sx.name,L),left:sw/totalWeeks,width:dw/totalWeeks,color:'#9aa09e',label:t(sx.barLabel,L)||''});});
   if(d.conditions&&d.conditions.timelineEnabled===false){weeks.length=0;tasks.length=0;}
-  let delivery=d.project.deliveryDate?fmtMonthY(d.project.deliveryDate):(d.project.date?fmtMonthY(addDays(d.project.date,totalWeeks*7)):'');
+  let delivery=d.project.deliveryDate?fmtLong(d.project.deliveryDate):(d.project.date?fmtMonthY(addDays(d.project.date,totalWeeks*7)):'');
   // Per-bundle scope+cost tokens — used both for the single-option fallback and for each option.
   const tokensForBundle=(bn)=>{
     const bActive=bn.phases.filter(p=>p.enabled!==false);
-    const bScope=bActive.filter(ph=>t(ph.description,L)).map(ph=>({lead:(ph.customName||t(ph.name,L))+'.',body:t(ph.description,L)}));
+    const bScope=bActive.filter(ph=>t(ph.description,L)||(ph.images&&ph.images.length)).map(ph=>({lead:(ph.customName||t(ph.name,L))+'.',body:t(ph.description,L),images:(ph.images||[]).filter(im=>im&&im.src).map(im=>({src:im.src,caption:t(im.caption,L)}))}));
     const bPhaseNames=[...bActive.map(ph=>ph.customName||t(ph.name,L)),...steps.map(sx=>t(sx.name,L))].filter(Boolean);
     const bEffort=(bActive.find(ph=>ph.effort)||{}).effort||'';
     const bTotals=calcTotals(bn);
@@ -4826,7 +4876,7 @@ function bakePhoto(p){
       const W=1120,H=W/PHOTO_AR,k=W/PHOTO_VW;
       const g=coverGeom({w:im.naturalWidth,h:im.naturalHeight},p.pos);
       const cv=document.createElement('canvas');cv.width=W;cv.height=H;
-      const cx=cv.getContext('2d');cx.scale(k,k);
+      const cx=cv.getContext('2d');cx.fillStyle='#f6f5f1';cx.fillRect(0,0,W,H);cx.scale(k,k);
       cx.drawImage(im,g.ox,g.oy,g.dw,g.dh);
       cx.strokeStyle=MARK_RED;cx.lineWidth=MARK_W;cx.lineCap='round';cx.lineJoin='round';
       (p.marks||[]).forEach(m=>{const s=markShape(m,g);cx.beginPath();

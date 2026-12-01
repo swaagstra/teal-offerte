@@ -276,13 +276,14 @@ export const PATCH_WHITELIST: ReadonlySet<string> = new Set([
   'install', 'travel', 'payment', 'conditions', 'batchSize', 'annexes', 'costOrder',
   'multiOption', 'options', 'kind', 'parentRef', 'parentId', 'timeline',
   // project
-  'name', 'subtitle', 'preparedBy', 'phaseLabel', 'date', 'location', 'description', 'tealRole',
+  'name', 'subtitle', 'preparedBy', 'phaseLabel', 'date', 'deliveryDate', 'location', 'description', 'tealRole',
   'exclusions', 'exclusionItems', 'exclusionImages', 'descBlocks', 'links',
   // client
   'contact', 'email', 'addr', 'zip', 'city',
   // phase + items
   'id', 'code', 'desc', 'items', 'enabled', 'customName', 'startWeek', 'durationWeeks', 'effort',
   'contingency', 'role', 'qty', 'extRate', 'intRate', 'unit',
+  'images', 'costDesc', 'costDescOff',
   // travel / mobilisation
   'trips', 'km', 'rate', 'hours', 'hourRate', 'rateNL', 'note',
   // procurement / subs
