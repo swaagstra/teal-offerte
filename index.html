@@ -1477,6 +1477,8 @@ function ScopeTab({data:d,set}){
   const setPhImgs=(i,arr)=>{const p=[...d.phases];p[i]={...p[i],images:arr};set({...d,phases:p})};
   const addPhImgs=(i,urls)=>setPhImgs(i,[...((d.phases[i]||{}).images||[]),...urls.map(src=>({id:uid(),src,caption:{nl:'',en:''}}))]);
   const upPhImgCaption=(i,j,v)=>{const a=((d.phases[i]||{}).images||[]).map(x=>({...x}));const o=a[j].caption||{nl:'',en:''};a[j]={...a[j],caption:{...(typeof o==='string'?{nl:o,en:o}:o),[L]:v}};setPhImgs(i,a);};
+  const upPhImg=(i,j,patch)=>setPhImgs(i,((d.phases[i]||{}).images||[]).map((x,k)=>k===j?{...x,...patch}:x));
+  const movePhImg=(i,j,dir)=>{const a=[...((d.phases[i]||{}).images||[])];const nj=j+dir;if(nj<0||nj>=a.length)return;const tmp=a[j];a[j]=a[nj];a[nj]=tmp;setPhImgs(i,a);};
   const delPhImg=(i,j)=>setPhImgs(i,((d.phases[i]||{}).images||[]).filter((_,k)=>k!==j));
   const imgsFrom=(files)=>Promise.all([...files].filter(f=>/^image\//.test(f.type)).map(f=>imgToDataUrlFree(f)));
   const onPickPhImg=(i,e)=>{const fl=[...(e.target.files||[])];e.target.value='';imgsFrom(fl).then(u=>u.length&&addPhImgs(i,u));};
@@ -1536,7 +1538,12 @@ function ScopeTab({data:d,set}){
         {(ph.images||[]).map((im,j)=><div key={im.id||j} style={{width:150}}>
           <img src={im.src} style={{width:'100%',aspectRatio:'4 / 3',objectFit:'contain',background:'#f6f5f1',borderRadius:4,display:'block',border:'1px solid #e0e0de'}}/>
           <input value={t(im.caption,L)} onChange={e=>upPhImgCaption(i,j,e.target.value)} placeholder={L==='nl'?'Bijschrift':'Caption'} style={{width:'100%',marginTop:4,fontSize:12}}/>
-          <button className="btn btn-sm btn-g" onClick={()=>delPhImg(i,j)} style={{marginTop:4}}>× {L==='nl'?'Verwijder':'Remove'}</button>
+          <div className="flex g8" style={{marginTop:4,alignItems:'center',flexWrap:'wrap'}}>
+            {[1,2,3].map(n=>{const on=scopeCols((ph.images||[]).length,im.cols||ph.imgCols)===n;return <button key={n} className="btn btn-xs btn-g" title={n===1?(L==='nl'?'Volledige breedte':'Full width'):(L==='nl'?n+' per rij':n+' per row')} style={on?{borderColor:'#071412',color:'#071412',fontWeight:700}:null} onClick={()=>upPhImg(i,j,{cols:n})}>{n===1?'1/1':'1/'+n}</button>;})}
+            <button className="btn btn-xs btn-g" disabled={j===0} style={j===0?{opacity:.3}:null} title={L==='nl'?'Eerder':'Earlier'} onClick={()=>movePhImg(i,j,-1)}>←</button>
+            <button className="btn btn-xs btn-g" disabled={j===(ph.images||[]).length-1} style={j===(ph.images||[]).length-1?{opacity:.3}:null} title={L==='nl'?'Later':'Later'} onClick={()=>movePhImg(i,j,1)}>→</button>
+            <button className="btn btn-xs btn-g" title={L==='nl'?'Verwijder':'Remove'} onClick={()=>delPhImg(i,j)}>×</button>
+          </div>
         </div>)}
         <label className="btn btn-sm btn-g" style={{cursor:'pointer',display:'inline-block'}} tabIndex={0} onPaste={e=>onPastePhImg(i,e)} onDrop={e=>onDropPhImg(i,e)} onDragOver={e=>e.preventDefault()} title={L==='nl'?'Kies, plak of sleep een afbeelding':'Pick, paste or drop an image'}>
           + {L==='nl'?'Afbeelding bij deze fase':'Image for this phase'}
@@ -1544,14 +1551,10 @@ function ScopeTab({data:d,set}){
         </label>
       </div>
       {(ph.images||[]).length>0&&<div style={{marginBottom:10}}>
-        <div className="flex g8" style={{alignItems:'center',marginBottom:6}}>
-          <span className="sm">{L==='nl'?'Afbeeldingen per rij:':'Images per row:'}</span>
-          {[[1,L==='nl'?'1 (volledige breedte)':'1 (full width)'],[2,'2'],[3,'3']].map(([n,lab])=>{const on=scopeCols((ph.images||[]).length,ph.imgCols)===n;return <button key={n} className="btn btn-xs btn-g" style={on?{borderColor:'#071412',color:'#071412',fontWeight:700}:null} onClick={()=>upPhase(i,'imgCols',n)}>{lab}</button>;})}
-        </div>
         <div className="sm muted" style={{marginBottom:4}}>{L==='nl'?'Zo komt het op het blad:':'As it appears on the page:'}</div>
         <div style={{background:'#f6f5f1',border:'1px solid #e0dfd8',borderRadius:6,padding:'14px 18px',maxWidth:680}}>
           <div style={{fontSize:14,lineHeight:1.65,color:'#2b302f'}}><strong style={{fontWeight:600}}>{phaseName(ph)}. </strong>{t(ph.description,L)}</div>
-          <ScopeImgs imgs={(ph.images||[]).filter(x=>x&&x.src).map(x=>({src:x.src,caption:t(x.caption,L)}))} cols={ph.imgCols} muted="#7a807e"/>
+          <ScopeImgs imgs={(ph.images||[]).filter(x=>x&&x.src).map(x=>({src:x.src,caption:t(x.caption,L),cols:x.cols||ph.imgCols||0}))} muted="#7a807e"/>
         </div>
       </div>}
       <div className="fg" style={{marginTop:10}}>
@@ -2420,15 +2423,23 @@ function buildFinancialLines(d,totals,L){
 }
 
 function scopeCols(n,cols){const c=+cols||0;return c>=1?Math.min(3,c):(n===1?1:2);}
-function ScopeImgs({imgs,muted,cols}){
+// Zet afbeeldingen in rijen: elke afbeelding heeft zijn eigen 'per rij'-waarde (1-3);
+// opeenvolgende afbeeldingen met dezelfde waarde delen een rij tot die vol is.
+function scopeRows(imgs){
+  const rows=[];let cur=null;
+  (imgs||[]).forEach(im=>{const c=scopeCols((imgs||[]).length,im.cols);
+    if(cur&&cur.n===c&&cur.items.length<c)cur.items.push(im);else{cur={n:c,items:[im]};rows.push(cur);}});
+  return rows;
+}
+function ScopeImgs({imgs,muted}){
   if(!imgs||!imgs.length)return null;
-  const c=scopeCols(imgs.length,cols);const mh=c===1?300:c===2?230:170;
-  return <div style={{display:'grid',gridTemplateColumns:'repeat('+c+',1fr)',gap:16,alignItems:'start',marginTop:10}}>
-    {imgs.map((im,i)=><figure key={i} style={{margin:0}}>
-      <img src={im.src} style={{width:'100%',maxHeight:mh,objectFit:'contain',objectPosition:'left top',borderRadius:4,display:'block'}}/>
-      {im.caption&&<figcaption style={{fontSize:12,color:muted,marginTop:6,lineHeight:1.4}}>{im.caption}</figcaption>}
-    </figure>)}
-  </div>;
+  return <div style={{marginTop:10}}>{scopeRows(imgs).map((r,ri)=>{const mh=r.n===1?300:r.n===2?230:170;
+    return <div key={ri} style={{display:'grid',gridTemplateColumns:'repeat('+r.n+',1fr)',gap:16,alignItems:'start',marginTop:ri?12:0}}>
+      {r.items.map((im,i)=><figure key={i} style={{margin:0}}>
+        <img src={im.src} style={{width:'100%',maxHeight:mh,objectFit:'contain',objectPosition:'left top',borderRadius:4,display:'block'}}/>
+        {im.caption&&<figcaption style={{fontSize:12,color:muted,marginTop:6,lineHeight:1.4}}>{im.caption}</figcaption>}
+      </figure>)}
+    </div>;})}</div>;
 }
 function QuoteDoc({T,L,editable,onMove}){
   const NL=L==='nl';const ll=L_(L);
@@ -2483,12 +2494,12 @@ function QuoteDoc({T,L,editable,onMove}){
         {T.isMulti&&T.options?T.options.map((opt,oi)=><div key={opt.label} style={{marginTop:oi?26:0}}>
           <Eyebrow mb={10}>{opt.title}</Eyebrow>
           {opt.scope.length>0
-            ?opt.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} cols={s.cols} muted={muted}/></div>)
+            ?opt.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} muted={muted}/></div>)
             :(opt.phaseNames||[]).map((nm,i)=><div key={i} style={{display:'flex',gap:10,fontSize:14,lineHeight:1.6,color:body,marginTop:i?6:0}}><span style={{color:muted}}>·</span><span>{nm}</span></div>)}
           {opt.effort&&<div style={{fontSize:13,color:sec,marginTop:10}}>{(NL?'Inzet: ':'Effort: ')+opt.effort}</div>}
         </div>):<>
           {T.scope.length>0
-            ?T.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} cols={s.cols} muted={muted}/></div>)
+            ?T.scope.map((s,i)=><div key={i} style={{marginTop:i?10:0}}><div style={{fontSize:14,lineHeight:1.65,color:body}}><strong style={{fontWeight:600}}>{s.lead} </strong>{s.body}</div><ScopeImgs imgs={s.images} muted={muted}/></div>)
             :(T.phaseNames||[]).map((nm,i)=><div key={i} style={{display:'flex',gap:10,fontSize:14,lineHeight:1.6,color:body,marginTop:i?6:0}}><span style={{color:muted}}>·</span><span>{nm}</span></div>)}
           {T.effort&&<div style={{fontSize:13,color:sec,marginTop:10}}>{(NL?'Inzet: ':'Effort: ')+T.effort}</div>}
         </>}
@@ -2852,15 +2863,12 @@ function buildQuoteDocDef(D, logoImg){
     if(sc&&sc.length)sc.forEach(function(s,i){
       c.push({text:[{text:(s.lead?s.lead+' ':''),font:'I6',color:body},{text:s.body||'',color:body}],fontSize:14*k,lineHeight:1.65,margin:[0,i?6:topMargin,0,0],unbreakable:true});
       var si=(s.images||[]).filter(function(im){return im&&im.src;});
-      if(si.length){
-        var nc=scopeCols(si.length,s.cols),gap=16,sw1=(CW-gap*(nc-1))/nc,mh=nc===1?260:nc===2?190:140;
-        for(var _q=0;_q<si.length;_q+=nc){
-          var pr=si.slice(_q,_q+nc);
-          var cl=pr.map(function(im){return {width:'*',stack:[{image:im.src,fit:[sw1,mh]},im.caption?{text:im.caption,fontSize:11*k,color:muted,margin:[0,4,0,0],lineHeight:1.4}:{text:''}]};});
-          while(cl.length<nc)cl.push({width:'*',text:''});
-          c.push({columns:cl,columnGap:gap,margin:[0,_q>0?10:8,0,0],unbreakable:true});
-        }
-      }
+      scopeRows(si).forEach(function(r,ri){
+        var nc=r.n,gap=16,sw1=(CW-gap*(nc-1))/nc,mh=nc===1?260:nc===2?190:140;
+        var cl=r.items.map(function(im){return {width:'*',stack:[{image:im.src,fit:[sw1,mh]},im.caption?{text:im.caption,fontSize:11*k,color:muted,margin:[0,4,0,0],lineHeight:1.4}:{text:''}]};});
+        while(cl.length<nc)cl.push({width:'*',text:''});
+        c.push({columns:cl,columnGap:gap,margin:[0,ri>0?10:8,0,0],unbreakable:true});
+      });
     });
     else if(phN&&phN.length)phN.forEach(function(nm,i){c.push({columns:[{width:'auto',text:'·',color:muted,fontSize:14*k},{width:'*',text:nm,fontSize:14*k,color:body,lineHeight:1.6}],columnGap:7.5,margin:[0,i?4:topMargin,0,0],unbreakable:true});});
     if(eff)c.push({text:L('Inzet: ','Effort: ')+eff,fontSize:13*k,color:sec,margin:[0,6,0,0]});
@@ -2984,7 +2992,7 @@ function mapQuoteToTokens(d){
   // Per-bundle scope+cost tokens — used both for the single-option fallback and for each option.
   const tokensForBundle=(bn)=>{
     const bActive=bn.phases.filter(p=>p.enabled!==false);
-    const bScope=bActive.filter(ph=>t(ph.description,L)||(ph.images&&ph.images.length)).map(ph=>({lead:(ph.customName||t(ph.name,L))+'.',body:t(ph.description,L),images:(ph.images||[]).filter(im=>im&&im.src).map(im=>({src:im.src,caption:t(im.caption,L)})),cols:ph.imgCols||0}));
+    const bScope=bActive.filter(ph=>t(ph.description,L)||(ph.images&&ph.images.length)).map(ph=>({lead:(ph.customName||t(ph.name,L))+'.',body:t(ph.description,L),images:(ph.images||[]).filter(im=>im&&im.src).map(im=>({src:im.src,caption:t(im.caption,L),cols:im.cols||ph.imgCols||0}))}));
     const bPhaseNames=[...bActive.map(ph=>ph.customName||t(ph.name,L)),...steps.map(sx=>t(sx.name,L))].filter(Boolean);
     const bEffort=(bActive.find(ph=>ph.effort)||{}).effort||'';
     const bTotals=calcTotals(bn);
