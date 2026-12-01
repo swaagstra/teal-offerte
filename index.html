@@ -159,6 +159,8 @@
   .attn-empty{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line-1);font-size:14px;color:var(--fg-2)}
   .tab .tab-led{margin-left:8px;vertical-align:middle;position:relative;top:-1px}
   @media(max-width:768px){.attn-row{grid-template-columns:7px 1fr auto}.attn-why{grid-column:2/4;grid-row:2}}
+  .rate-ref{flex-shrink:0;font:400 11px var(--font-mono);white-space:nowrap;cursor:help}
+  .tab.spar-btn{color:var(--signal-ink,#00756b)}
 </style>
 </head>
 <body>
@@ -1355,7 +1357,7 @@ function Header({data:d,onPdf,onExport,setData,onBack}){
         }
         setData(nd);
       }}>{d.lang==='nl'?'EN':'NL'}</button>}
-      {d&&<button className="btn btn-g" onClick={async()=>{await copyShareLink(d,d.lang==='nl');archiveLogAction(d,'shared');}}>{ll.deelLink}</button>}{d&&<button className="btn btn-g" onClick={()=>onExport('planning')} title="Open deze offerte in de TEAL Planner">Planner</button>}{d&&<button className="btn btn-g" style={{borderColor:"var(--line-2)"}} title="Publiceer een klant-weergave met online akkoord (geen editor, geen marges/interne data)" onClick={async(ev)=>{const btn=ev.currentTarget;const prev=btn.textContent;btn.disabled=true;btn.textContent='…';try{const ws=getWorkspaceId();const snap=mapQuoteToTokens(d);const _avOn=d.lang==='nl'?(d.conditions&&d.conditions.avNL!==false):(d.conditions&&d.conditions.avEN===true);const _av=_avOn?getAVB64(d.lang):null;const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ws,archiveId:d._archiveId,snapshot:snap,lang:d.lang,projectName:d.project&&d.project.name,validityDays:(d.conditions&&d.conditions.validity)||30,av:_av||undefined})});const j=await r.json();if(j&&j.id){const url=location.origin+'/v/'+j.id;try{await navigator.clipboard.writeText(url);}catch(e){}if(d._archiveId){archiveSetStatus(d._archiveId,'verstuurd');}archiveLogAction(d,'ter akkoord gedeeld');window.prompt(d.lang==='nl'?'Deel deze link met de klant (gekopieerd). De klant kan de offerte bekijken en online akkoord geven:':'Share this link with the client (copied). They can view and accept online:',url);}else{alert('Publiceren mislukt: '+((j&&j.error)||'onbekend'));}}catch(e){alert('Publiceren mislukt: '+e);}btn.disabled=false;btn.textContent=prev;}}>{d.lang==='nl'?'Ter akkoord':'For approval'}</button>}{d&&<button className="btn btn-g" title={d.lang==='nl'?'Open deze offerte in Claude (via de connector) om te bewerken of aan te vullen':'Open this quote in Claude (via the connector) to edit or extend'} onClick={()=>{const _id=d._archiveId||d.ref;openInClaude(d.lang==='nl'?('Gebruik de connector "TEAL Offerte Tool" om offerte '+d.ref+' (id '+(d._archiveId||'')+') te bewerken — houd dezelfde offerte aan, maak geen nieuwe.\n\nWerkwijze:\n1) Lees de offerte met read_quote (query: '+_id+').\n2) Ga daarna met mij IN GESPREK: vertel kort wat er in de offerte staat, vraag wat ik wil aanpassen en stel verhelderende vragen waar nodig. Wijzig of schrijf nog NIETS.\n3) Pas PAS na mijn expliciete akkoord alle besproken wijzigingen in één keer toe met patch_quote (query: '+_id+', alleen de gewijzigde velden) en vat daarna kort samen wat je wijzigde.\n\nGoed om te weten (zodat je snel en veilig werkt):\n- Bedragen zijn altijd EX btw. Totalen worden automatisch afgeleid uit de posten — werk dus de line-items/tarieven bij, er is geen totaalveld om te zetten.\n- Build = fase-model (fases met inzet/uren, procurement, onderaannemers); Assemble = uren × tarief. Een offerte kan meerdere opties (varianten) hebben; check welke optie ik bedoel.\n- Wijzig de taal (lang) of het referentienummer (ref) niet tenzij ik erom vraag; _archiveId nooit aanpassen.\n- Afbeeldingen komen als https-URL terug — laat die staan.\n- Bij twijfel: eerst aan mij vragen, niet gokken.'):('Use the "TEAL Offerte Tool" connector to edit quote '+d.ref+' (id '+(d._archiveId||'')+') — keep the SAME quote, do not create a new one.\n\nHow to work:\n1) Read the quote with read_quote (query: '+_id+').\n2) Then have a CONVERSATION with me: briefly tell me what the quote contains, ask what I want to change and ask clarifying questions where needed. Do NOT change or write anything yet.\n3) Only AFTER my explicit approval, apply all discussed changes at once with patch_quote (query: '+_id+', only the changed fields) and then briefly summarise what you changed.\n\nGood to know (so you work fast and safely):\n- Amounts are always EX VAT. Totals are derived automatically from the line items — so edit the line items/rates; there is no total field to set.\n- Build = phase model (phases with effort/hours, procurement, subcontractors); Assemble = hours × rate. A quote can have multiple options (variants); check which option I mean.\n- Do not change the language (lang) or reference number (ref) unless I ask; never touch _archiveId.\n- Images come back as https URLs — leave them as-is.\n- When in doubt: ask me first, do not guess.'));}}>Claude</button>}
+      {d&&<button className="btn btn-g" onClick={async()=>{await copyShareLink(d,d.lang==='nl');archiveLogAction(d,'shared');}}>{ll.deelLink}</button>}{d&&<button className="btn btn-g" onClick={()=>onExport('planning')} title="Open deze offerte in de TEAL Planner">Planner</button>}{d&&<button className="btn btn-g" style={{borderColor:"var(--line-2)"}} title="Publiceer een klant-weergave met online akkoord (geen editor, geen marges/interne data)" onClick={async(ev)=>{const btn=ev.currentTarget;const prev=btn.textContent;btn.disabled=true;btn.textContent='…';try{const ws=getWorkspaceId();const snap=mapQuoteToTokens(d);const _avOn=d.lang==='nl'?(d.conditions&&d.conditions.avNL!==false):(d.conditions&&d.conditions.avEN===true);const _av=_avOn?getAVB64(d.lang):null;const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ws,archiveId:d._archiveId,snapshot:snap,lang:d.lang,projectName:d.project&&d.project.name,validityDays:(d.conditions&&d.conditions.validity)||30,av:_av||undefined})});const j=await r.json();if(j&&j.id){const url=location.origin+'/v/'+j.id;try{await navigator.clipboard.writeText(url);}catch(e){}if(d._archiveId){archiveSetStatus(d._archiveId,'verstuurd');}archiveLogAction(d,'ter akkoord gedeeld');window.prompt(d.lang==='nl'?'Deel deze link met de klant (gekopieerd). De klant kan de offerte bekijken en online akkoord geven:':'Share this link with the client (copied). They can view and accept online:',url);}else{alert('Publiceren mislukt: '+((j&&j.error)||'onbekend'));}}catch(e){alert('Publiceren mislukt: '+e);}btn.disabled=false;btn.textContent=prev;}}>{d.lang==='nl'?'Ter akkoord':'For approval'}</button>}
       
       {d&&<button className="btn btn-g" onClick={()=>emailQuote(d)} title={d.lang==='nl'?'Stel een e-mail op met de offerte-PDF als bijlage':'Compose an email with the quotation PDF attached'}>{d.lang==='nl'?'Mail':'Email'}</button>}
       {d&&<button className="btn btn-s" onClick={onPdf}>PDF</button>}
@@ -1866,6 +1868,7 @@ function BudgetTab({data:d,set}){
             <input type="number" style={{width:56}} value={it.qty||''} onChange={e=>upItem(pi,ii,'qty',parseFloat(e.target.value)||0)} title={L==='nl'?'Aantal':'Qty'}/>
             <span className="sm muted" style={{flexShrink:0}}>{it.unit} × €</span>
             <input type="number" style={{width:60}} value={it.extRate||''} onChange={e=>upItem(pi,ii,'extRate',parseFloat(e.target.value)||0)} title={L==='nl'?'Tarief':'Rate'}/>
+            <RateRef role={it.role} rate={+it.extRate||0} lang={L}/>
             {priceCell(cp,ip)}
             <button className="btn btn-sm btn-g" onClick={()=>rmItem(pi,ii)}>&times;</button>
           </div>;})}
@@ -3974,7 +3977,7 @@ function docTitle(e){try{const p=(e.data&&e.data.project)||{};const s=String(p.s
   return '';}catch(_e){return '';}}
 function Dashboard({onOpen,onNew,onNewFrom,onNewInProject,onNewExternalProject,onImport,onDuplicate,onDelete,onNewCO,onNewDelivery,onNewCOForProject,onNewDeliveryForProject,onNewDischargeForProject,onNewDamageForProject,onNewMaintenanceForProject,onBumpVersion}){
   const[archive,setArchive]=useState(loadArchiveLive());
-  const[baseOpen,setBaseOpen]=useState(false);
+  const[baseOpen,setBaseOpen]=useState(false);const[baseQ,setBaseQ]=useState('');const[claudeOpen,setClaudeOpen]=useState(false);const[claudeBrief,setClaudeBrief]=useState('');
   const[expandedId,setExpandedId]=useState(null);
   const[avRefresh,setAvRefresh]=useState(0);
   const refresh=()=>setArchive(loadArchiveLive());
@@ -4111,6 +4114,7 @@ function Dashboard({onOpen,onNew,onNewFrom,onNewInProject,onNewExternalProject,o
           <button className="btn btn-sm btn-g" onClick={()=>setDupFor(item)}>Dupliceren ▾</button>
           {!isCO&&!isDel&&!isDmg&&!isMnt&&<button className="btn btn-sm btn-g" onClick={()=>{onBumpVersion(item.id);refresh();}}>Nieuwe versie</button>}
           {!isDel&&!isDmg&&!isMnt&&<button className="btn btn-sm btn-g" title={((item.data&&item.data.payment&&item.data.payment.milestones||[]).length>1)?'Concept-facturen per termijn in TEAL Odoo':'Concept-factuur in TEAL Odoo'} onClick={()=>{pushToOdoo(item).then(refresh);}}>Naar Odoo</button>}
+          {!isCO&&!isDel&&!isDmg&&!isMnt&&eStat==='geaccepteerd'&&<button className="btn btn-sm btn-g" title="Meerwerk op dit project: een change order die aan deze offerte hangt" onClick={()=>onNewCO(item)}>Meerwerk</button>}
           {!isCO&&!isDel&&(eStat==='verstuurd'||eStat==='verlopen')&&<button className="btn btn-sm btn-g" style={followUp?{color:'#8a6410',borderColor:'var(--line-2)'}:null} title="Stel een follow-up e-mail op voor de klant" onClick={()=>emailQuote(item.data,true)}>Follow-up mail</button>}
           <div style={{flex:1,minWidth:12}}/>
           <button className="btn btn-sm btn-g" style={{color:'var(--red)',borderColor:'var(--line-2)'}} onClick={()=>{if(confirm('"'+title+'" verwijderen?')){onDelete(item.id);refresh();}}}>Verwijderen</button>
@@ -4142,13 +4146,22 @@ function Dashboard({onOpen,onNew,onNewFrom,onNewInProject,onNewExternalProject,o
       <span style={{opacity:.92}}>{signedNotice.map(e=>e.ref+' ('+(e.clientName||'—')+')').join(', ')}</span>
       <button className="btn btn-sm" style={{marginLeft:'auto',background:'rgba(255,255,255,.18)',color:'#fff',border:0}} onClick={()=>setSignedNotice([])}>Sluiten</button>
     </div>}
+    {claudeOpen&&<div onClick={()=>setClaudeOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.4)',zIndex:100,display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'6vh 16px',overflowY:'auto'}}>
+      <div onClick={e=>e.stopPropagation()} style={{background:'var(--bg-1)',maxWidth:640,width:'100%',padding:24,boxShadow:'var(--shadow-pop)'}}>
+        <div className="between mb16" style={{alignItems:'center'}}><h3 style={{margin:0}}>Nieuwe offerte met Claude</h3><button className="btn btn-sm btn-g" onClick={()=>setClaudeOpen(false)}>&times;</button></div>
+        <p className="sm muted mb16">Plak de aanvraag-mail of beschrijf de klus kort. Mag ook leeg: dan vraagt Claude je alles. Claude zoekt vergelijkbare eerdere offertes op en maakt de offerte pas na jouw akkoord.</p>
+        <textarea autoFocus value={claudeBrief} onChange={e=>setClaudeBrief(e.target.value)} rows={8} style={{width:'100%',marginBottom:16}} placeholder="Bijv. DRIFT vraagt een prijs voor het demonteren en opslaan van de Pavilion in maart…"/>
+        <div className="flex g8" style={{justifyContent:'flex-end'}}><button className="btn btn-g" onClick={()=>setClaudeOpen(false)}>Annuleren</button><button className="btn btn-p" onClick={()=>{const brief=claudeBrief;setClaudeOpen(false);const _b=(brief&&brief.trim())?('\n\nStartinformatie van mij:\n'+brief.trim()):'';openInClaude('Gebruik de connector "TEAL Offerte Tool" om een NIEUWE offerte te maken.\n\nWerkwijze:\n1) Ga eerst met mij IN GESPREK: vraag naar klant, scope, planning, Build of Assemble, en budget/uren, en stel verhelderende vragen. Bekijk desnoods een vergelijkbare eerdere offerte via list_quotes/read_quote als referentie. Maak nog NIETS aan.\n2) Vat je voorstel samen (fases/inzet/uren en prijzen) en wacht op mijn expliciete akkoord.\n3) Pas PAS na mijn akkoord maak je de offerte in één keer aan met create_quote, en vat kort samen wat je hebt aangemaakt.'+_b+'\n\nGoed om te weten (zodat je snel en veilig werkt):\n- Bedragen zijn altijd EX btw. Totalen worden automatisch afgeleid uit de posten — vul de line-items/tarieven; er is geen totaalveld.\n- Build = fase-model (fases met inzet/uren, procurement, onderaannemers); Assemble = uren × tarief. Kies assemble tenzij het duidelijk een Build-project is.\n- Taal standaard nl tenzij ik anders zeg.\n- Bij twijfel: eerst aan mij vragen, niet gokken.');}}>Open Claude</button></div>
+      </div>
+    </div>}
     {baseOpen&&<div onClick={()=>setBaseOpen(false)} style={{position:'fixed',inset:0,background:'rgba(0,0,0,.4)',zIndex:100,display:'flex',alignItems:'flex-start',justifyContent:'center',padding:'6vh 16px',overflowY:'auto'}}>
       <div onClick={e=>e.stopPropagation()} style={{background:'var(--bg-1)',borderRadius:0,maxWidth:640,width:'100%',padding:24,boxShadow:'var(--shadow-pop)'}}>
         <div className="between mb16" style={{alignItems:'center'}}><h3 style={{margin:0}}>Nieuwe offerte op basis van…</h3><button className="btn btn-sm btn-g" onClick={()=>setBaseOpen(false)}>&times;</button></div>
         <p className="sm muted mb16">Kies een eerdere offerte; de fases, inzet en prijzen worden overgenomen als startpunt (met een nieuwe referentie). Klant en teksten pas je daarna aan.</p>
+        <input autoFocus value={baseQ} onChange={e=>setBaseQ(e.target.value)} placeholder="Zoek op project, klant of referentie" style={{width:'100%',marginBottom:12}}/>
         {archive.filter(e=>!isChild(e)).length===0
           ? <p className="sm muted">Nog geen eerdere offertes om op voort te bouwen.</p>
-          : archive.filter(e=>!isChild(e)).slice().sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).map(e=>
+          : archive.filter(e=>!isChild(e)).filter(e=>{const q=baseQ.trim().toLowerCase();return !q||[e.projectName,e.clientName,e.ref,docTitle(e)].join(' ').toLowerCase().includes(q);}).slice().sort((a,b)=>new Date(b.updatedAt||0)-new Date(a.updatedAt||0)).map(e=>
             <div key={e.id} onClick={()=>{setBaseOpen(false);onNewFrom(e);}} style={{display:'flex',justifyContent:'space-between',alignItems:'center',gap:12,padding:'10px 12px',border:'1px solid var(--line-1)',borderRadius:0,marginBottom:8,cursor:'pointer',background:'var(--bg-2)'}}>
               <div style={{minWidth:0}}><div style={{fontWeight:500,whiteSpace:'nowrap',overflow:'hidden',textOverflow:'ellipsis'}}>{e.projectName||'—'}</div><div className="sm muted">{e.ref} · {e.clientName||'—'} · {e.type==='build'?'Build':'Assemble'}</div></div>
               <div className="mono" style={{whiteSpace:'nowrap'}}>{fmtE(entryTotal(e))}</div>
@@ -4206,13 +4219,13 @@ function Dashboard({onOpen,onNew,onNewFrom,onNewInProject,onNewExternalProject,o
     })()}
 
     <div className="dash-tools">
-      <button className="btn btn-p" onClick={()=>onNew('build')}>Nieuwe Build-offerte</button>
-      <button className="btn btn-g" onClick={()=>onNew('assemble')}>Nieuwe Assemble-offerte</button>
-      <button className="btn btn-g" style={{borderColor:'transparent'}} onClick={()=>setBaseOpen(true)} title="Start een nieuwe offerte met de fases, inzet en prijzen van een eerdere offerte als basis">Op basis van…</button>
-      <button className="btn btn-g" style={{borderColor:'transparent'}} title="Claude gaat in de desktop-app met je in gesprek over een nieuwe offerte en maakt 'm pas bij jouw akkoord" onClick={()=>{const brief=window.prompt('Optioneel: plak de aanvraag-mail of beschrijf de klus kort (mag ook leeg — Claude vraagt je dan alles). Claude gaat er in de desktop-app over in gesprek en maakt de offerte pas bij jouw akkoord:','');const _b=(brief&&brief.trim())?('\n\nStartinformatie van mij:\n'+brief.trim()):'';openInClaude('Gebruik de connector "TEAL Offerte Tool" om een NIEUWE offerte te maken.\n\nWerkwijze:\n1) Ga eerst met mij IN GESPREK: vraag naar klant, scope, planning, Build of Assemble, en budget/uren, en stel verhelderende vragen. Bekijk desnoods een vergelijkbare eerdere offerte via list_quotes/read_quote als referentie. Maak nog NIETS aan.\n2) Vat je voorstel samen (fases/inzet/uren en prijzen) en wacht op mijn expliciete akkoord.\n3) Pas PAS na mijn akkoord maak je de offerte in één keer aan met create_quote, en vat kort samen wat je hebt aangemaakt.'+_b+'\n\nGoed om te weten (zodat je snel en veilig werkt):\n- Bedragen zijn altijd EX btw. Totalen worden automatisch afgeleid uit de posten — vul de line-items/tarieven; er is geen totaalveld.\n- Build = fase-model (fases met inzet/uren, procurement, onderaannemers); Assemble = uren × tarief. Kies assemble tenzij het duidelijk een Build-project is.\n- Taal standaard nl tenzij ik anders zeg.\n- Bij twijfel: eerst aan mij vragen, niet gokken.');}}>Met Claude</button>
-      <button className="btn btn-g" style={{borderColor:'transparent'}} onClick={()=>onNewExternalProject()} title="Voeg een project toe waarvan de offerte buiten de tool is gemaakt, en maak er meteen een change order in aan">Extern project</button>
-      <button className="btn btn-g" style={{borderColor:'transparent'}} onClick={()=>{setImportText('');setImportErr('');setImportOpen(true);}} title="Plak een offerte-JSON of import-link (bijv. gegenereerd door de intake-skill)">Importeren</button>
+      <button className="btn btn-p" onClick={()=>{setBaseQ('');setBaseOpen(true);}} title="Start met de fases, inzet en prijzen van een eerdere offerte: de snelste weg">Nieuwe offerte op basis van eerdere</button>
+      <button className="btn btn-g" onClick={()=>onNew('build')}>Leeg: Build</button>
+      <button className="btn btn-g" onClick={()=>onNew('assemble')}>Leeg: Assemble</button>
+      <button className="btn btn-g" title="Claude gaat in de desktop-app met je in gesprek over een nieuwe offerte en maakt 'm pas bij jouw akkoord" onClick={()=>{setClaudeBrief('');setClaudeOpen(true);}}>Met Claude</button>
       <div style={{flex:1}}/>
+      <button className="btn btn-g btn-sm" style={{borderColor:'transparent'}} onClick={()=>onNewExternalProject()} title="Voeg een project toe waarvan de offerte buiten de tool is gemaakt, en maak er meteen een change order in aan">Extern project</button>
+      <button className="btn btn-g btn-sm" style={{borderColor:'transparent'}} onClick={()=>{setImportText('');setImportErr('');setImportOpen(true);}} title="Plak een offerte-JSON of import-link (bijv. gegenereerd door de intake-skill)">Importeren</button>
       <button className="btn btn-g btn-sm" style={{borderColor:'transparent'}} onClick={()=>{setShowSettings(true);setTimeout(()=>{const el=document.getElementById('prijskaart');if(el)el.scrollIntoView({behavior:'smooth',block:'start'});},60);}} title="Tarieven, kostprijzen en marges voor nieuwe offertes">Prijskaart</button>
       <button className="btn btn-g btn-sm" style={{borderColor:'transparent'}} onClick={copyWsUrl} title="Kopieer een prive-link om je offertes op een ander apparaat te openen">Apparaten</button>
       {window._SESSION_EMAIL&&<button className="btn btn-g btn-sm" style={{borderColor:'transparent'}} onClick={doLogout} title={'Ingelogd als '+window._SESSION_EMAIL+' — uitloggen'}>Uitloggen</button>}
@@ -5267,6 +5280,56 @@ function ReportFlow({data:dv,set,onBack}){
   </div>;
 }
 
+// ── Prijsgeheugen: wat rekenden eerdere offertes voor dezelfde rol? ──
+// Uit verstuurde, geaccepteerde en verlopen offertes (echte aanbiedingen, geen concepten).
+// Zo zie je bij het invullen meteen of een tarief afwijkt, zonder Claude of een spreadsheet.
+let _rateRefCache=null,_rateRefAt=0;
+function rateRefs(){
+  if(_rateRefCache&&Date.now()-_rateRefAt<30000)return _rateRefCache;
+  const by={};
+  try{(loadArchiveLive()||[]).forEach(e=>{
+    if(!e||e.deletedAt)return;const st=e.status||'concept';if(st==='concept'||st==='afgewezen')return;
+    const dd=e.data||{};if(dd.kind&&isChildKind(dd.kind))return;
+    (dd.phases||[]).forEach(ph=>{if(ph.enabled===false)return;(ph.items||[]).forEach(it=>{
+      const r=+it.extRate||0,q=+it.qty||0;if(r<=0||q<=0||!it.role)return;
+      (by[it.role]=by[it.role]||[]).push({rate:r,ref:e.ref,id:e.id});});});
+  });}catch(_e){}
+  const out={};
+  Object.keys(by).forEach(role=>{const xs=by[role];const rs=xs.map(x=>x.rate).sort((a,b)=>a-b);const mid=rs[Math.floor(rs.length/2)];
+    out[role]={lo:rs[0],hi:rs[rs.length-1],med:mid,n:new Set(xs.map(x=>x.id)).size,refs:[...new Set(xs.map(x=>x.ref))].slice(-4)};});
+  _rateRefCache=out;_rateRefAt=Date.now();return out;
+}
+function RateRef({role,rate,lang}){
+  const r=rateRefs()[role];if(!r)return null;
+  const NL=lang!=='en';const off=r.med>0&&rate>0&&Math.abs(rate-r.med)/r.med>0.2;
+  const txt=r.lo===r.hi?('€'+r.med):('€'+r.lo+'–'+r.hi);
+  return <span className="rate-ref" style={{color:off?'#8a6410':'var(--fg-2)'}} title={(NL?'Eerder voor deze rol: ':'Earlier for this role: ')+txt+(NL?' (mediaan €':' (median €')+r.med+', '+r.n+(NL?' offertes: ':' quotes: ')+r.refs.join(', ')+')'+(off?(NL?'. Dit tarief wijkt meer dan 20% af.':'. This rate is more than 20% off.'):'')}>{NL?'eerder ':'earlier '}{txt}</span>;
+}
+
+// ── Sparren met Claude, per onderdeel ──
+// Eén knop in de tabbalk die meeschakelt met de tab waar je bent: Claude krijgt deze offerte,
+// het onderdeel, en de opdracht om eerdere offertes erbij te pakken. Hij stelt voor en legt uit,
+// en schrijft pas na jouw akkoord, alleen in dat onderdeel.
+const SPAR={
+  project:{nl:'de projectgegevens en de omschrijving',ask:'Scherp de projectomschrijving aan en vul aan wat ontbreekt (in beide talen als de offerte tweetalig is). Kijk hoe ik eerdere omschrijvingen voor deze klant of vergelijkbaar werk heb opgebouwd.'},
+  scope:{nl:'de scope: fases, onderdelen en hun omschrijvingen',ask:'Denk mee over de opbouw: welke fases of onderdelen horen erbij, wat mist er, wat kan eruit. Schrijf of verbeter de omschrijving per onderdeel. Gebruik vergelijkbare eerdere offertes als voorbeeld.'},
+  budget:{nl:'de prijzen: uren, tarieven, inkoop en marge',ask:'Denk mee over de prijs. Vergelijk uren, tarieven en inkoopposten met vergelijkbare eerdere offertes (list_quotes, read_quote). Noem waar ik duidelijk hoger of lager zit en waarom dat wel of niet klopt, wat ik vergeten kan zijn (reistijd, transport, handling, risico), en stel concrete bedragen voor met je redenering.'},
+  planning:{nl:'de planning',ask:'Kijk of de duur en volgorde van de onderdelen realistisch zijn, vergeleken met hoe lang vergelijkbaar werk eerder duurde.'},
+  payment:{nl:'de betaaltermijnen',ask:'Stel termijnen voor die passen bij dit soort werk en bij wat ik eerder met deze klant afsprak.'},
+  annexes:{nl:'de bijlagen: aannames, uitsluitingen, meerwerk',ask:'Vul aannames en uitsluitingen aan die bij dit werk horen, op basis van wat in eerdere offertes stond en waar het later misging.'},
+  preview:{nl:'de hele offerte',ask:'Lees de offerte als de klant: wat is onduidelijk, wat ontbreekt, wat zou ik anders zeggen. Geef de vijf belangrijkste verbeteringen.'},
+};
+function sparPrompt(d,tab){
+  const s=SPAR[tab]||SPAR.preview;
+  return 'Gebruik de connector "TEAL Offerte Tool". Ik werk aan offerte '+d.ref+' (id '+(d._archiveId||'')+') en wil met je sparren over '+s.nl+'.\n\n'
+   +'1) Lees deze offerte met read_quote (query: '+d.ref+').\n'
+   +'2) Zoek met list_quotes 2 tot 4 vergelijkbare eerdere offertes (zelfde klant, zelfde soort werk) en lees die met read_quote.\n'
+   +'3) '+s.ask+'\n'
+   +'4) Geef je voorstel kort, met per punt waarom. Stel vragen als iets niet duidelijk is.\n'
+   +'5) Schrijf pas na mijn akkoord, met patch_quote, en alleen in dit onderdeel. Houd dezelfde offerte aan, maak geen nieuwe.\n'
+   +'6) Sluit af met één les voor de volgende offerte: wat had sneller gekund.';
+}
+
 // ── App ──
 // Open de Claude DESKTOP-app met een kant-en-klare prompt, zodat Claude via de "TEAL Offerte
 // Tool"-connector de offerte maakt/bijwerkt. Gebruikt je Claude-abonnement (geen API-kosten).
@@ -5413,7 +5476,7 @@ function App(){
   return <div className="app">
     <div className="topbar">
       <Header data={showDash||isChild?null:d} onPdf={handlePdf} onExport={handleExport} setData={setDWithArchive} onBack={goToDash}/>
-      {!showDash&&d&&!isChild&&<TabNav tabs={tabs} active={tab} onChange={setTab} checks={quoteChecks(d)}><button className="tab" style={{marginLeft:'auto'}} title={d.lang==='nl'?'Alle secties op één doorlopende pagina (geen tabs)':'All sections on one continuous page (no tabs)'} onClick={()=>setTab(t=>t==='all'?'project':'all')}>{tab==='all'?(d.lang==='nl'?'Per tab':'By tab'):(d.lang==='nl'?'Eén pagina':'One page')}</button></TabNav>}
+      {!showDash&&d&&!isChild&&<TabNav tabs={tabs} active={tab} onChange={setTab} checks={quoteChecks(d)}><button className="tab spar-btn" style={{marginLeft:'auto'}} title={'Open Claude en spar over '+((SPAR[tab]||SPAR.preview).nl)+'. Claude pakt eerdere offertes erbij en schrijft pas na jouw akkoord.'} onClick={()=>openInClaude(sparPrompt(d,tab))}>Spar met Claude</button><button className="tab" title={d.lang==='nl'?'Alle secties op één doorlopende pagina (geen tabs)':'All sections on one continuous page (no tabs)'} onClick={()=>setTab(t=>t==='all'?'project':'all')}>{tab==='all'?(d.lang==='nl'?'Per tab':'By tab'):(d.lang==='nl'?'Eén pagina':'One page')}</button></TabNav>}
     </div>
     <div className="main">
       {showDash?<Dashboard onOpen={openQuote} onNew={newQuote} onNewFrom={newQuoteFrom} onNewInProject={newQuoteInProject} onNewExternalProject={newExternalProject} onImport={importDoc} onDuplicate={duplicateQuote} onDelete={deleteQuote} onNewCO={newCO} onNewDelivery={newDelivery} onNewCOForProject={newCOForProject} onNewDeliveryForProject={newDeliveryForProject} onNewDischargeForProject={newDischargeForProject} onNewDamageForProject={(name)=>newReportForProject('damage',name)} onNewMaintenanceForProject={(name)=>newReportForProject('maintenance',name)} onBumpVersion={bumpVersion}/>:
