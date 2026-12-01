@@ -1,4 +1,5 @@
-/* teal-app.css v1 (2026-12-01)
+/* teal-app.css v1.2 (2026-12-01): whiter paper (#fafaf9), fg-3 darker for 4.5:1.
+   v1.1: switch links in fg-2 (4.5:1 on paper), 44px targets on touch
    Shared app layer of the TEAL Design System (November 2026) for the internal
    tools: Planner, Offertes, Manuals. Canonical copy: Desktop/Claude/brand/teal-app.css.
    Each app keeps a copy; change it here first, then copy it into the apps.
@@ -7,14 +8,14 @@
 
 :root{
   --teal-ink:#05100e; --teal-ink-2:#0b1816;
-  --teal-paper:#f5f5f3; --teal-paper-2:#ebebe8; --teal-surface:#fafaf8;
+  --teal-paper:#fafaf9; --teal-paper-2:#f0f0ee; --teal-surface:#fdfdfc;
   --teal-line:#e0e0dd; --teal-mist:#eefaf5;
   --teal-accent:#6fc6c2; --teal-accent-deep:#0f4f52;
   --signal:#00b3a3; --on-signal:#05100e;
   --danger:#a8431f; --danger-tint:#f6e4de; --amber:#e6b453;
 
   --bg-1:var(--teal-paper); --bg-2:var(--teal-paper-2); --bg-ink:var(--teal-ink);
-  --fg-1:var(--teal-ink); --fg-2:#4a4f4e; --fg-3:#7a807e;
+  --fg-1:var(--teal-ink); --fg-2:#4a4f4e; --fg-3:#666b69;
   --fg-on-dark-1:var(--teal-paper); --fg-on-dark-2:#b8bfbd;
   --line-1:var(--teal-line); --line-2:#cbcbc7; --line-on-dark:#2c3230;
   --shadow-pop:0 12px 32px rgba(5,16,14,.12);
@@ -55,7 +56,7 @@ html,body{background:var(--bg-1);color:var(--fg-1);font-family:var(--font-sans);
 .ta-nav [aria-current]{border-bottom-color:var(--fg-1)}
 .ta-spacer{flex:1}
 .ta-switch{display:flex;gap:2px;flex:0 0 auto}
-.ta-switch a{font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-3);text-decoration:none;padding:4px 6px}
+.ta-switch a{display:flex;align-items:center;font:500 11px var(--font-mono);letter-spacing:.08em;text-transform:uppercase;color:var(--fg-2);text-decoration:none;padding:4px 6px}
 .ta-switch a:hover{color:var(--fg-1)}
 .ta-switch a[aria-current]{color:var(--fg-1)}
 
@@ -79,7 +80,7 @@ html,body{background:var(--bg-1);color:var(--fg-1);font-family:var(--font-sans);
 .ta-btn.danger{color:var(--danger);border-color:transparent}
 .ta-btn.danger:hover{background:var(--danger-tint)}
 .ta-btn.sm{height:28px;padding:0 10px;font-size:12px}
-@media (pointer:coarse){.ta-btn{min-height:44px}.ta-btn.sm{min-height:36px}}
+@media (pointer:coarse){.ta-btn{min-height:44px}.ta-btn.sm{min-height:36px}.ta-switch a,.ta-tabs a,.ta-tabs button{min-height:44px}}
 
 /* ---------- fields ---------- */
 .ta-field,.ta-fields input:not([type=checkbox]):not([type=radio]):not([type=color]):not([type=range]),.ta-fields select,.ta-fields textarea{height:var(--ctl-h);padding:0 12px;font:400 14px var(--font-sans);color:var(--fg-1);background:var(--teal-surface);border:1px solid var(--line-2);border-radius:var(--r-field);transition:border-color var(--dur) var(--ease)}

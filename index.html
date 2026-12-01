@@ -7,7 +7,7 @@
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="icon" href="/favicon-32.png" sizes="32x32" type="image/png">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
-<meta name="theme-color" content="#f5f5f3">
+<meta name="theme-color" content="#fafaf9">
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.9/babel.min.js"></script>
@@ -147,6 +147,18 @@
     input[type=checkbox]{width:20px!important;height:20px!important}
     .btn-sm{min-height:36px}
   }
+  /* Aandacht block (overview) and readiness lamps (editor tabs) */
+  .attn{margin:0 0 28px}
+  .attn-h{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:6px}
+  .attn-row{display:grid;grid-template-columns:7px minmax(220px,1.2fr) 2fr auto;gap:14px;align-items:center;padding:10px 0;border-top:1px solid var(--line-1)}
+  .attn-row:last-child{border-bottom:1px solid var(--line-1)}
+  .attn-t{display:flex;gap:10px;align-items:baseline;min-width:0}
+  .attn-t b{font-weight:500;font-size:14px;color:var(--fg-1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .attn-t .ta-mono{font-size:12px;color:var(--fg-2);white-space:nowrap;flex:none}
+  .attn-why{font-size:13px;color:var(--fg-1)}
+  .attn-empty{display:flex;align-items:center;gap:10px;padding:12px 0;border-top:1px solid var(--line-1);font-size:14px;color:var(--fg-2)}
+  .tab .tab-led{margin-left:8px;vertical-align:middle;position:relative;top:-1px}
+  @media(max-width:768px){.attn-row{grid-template-columns:7px 1fr auto}.attn-why{grid-column:2/4;grid-row:2}}
 </style>
 </head>
 <body>
@@ -641,6 +653,31 @@ function genRef(type){
 }
 
 function marginStatus(p){const t=(typeof PRICE!=='undefined'&&PRICE&&PRICE.targetMargin)||0.25;return p>=t?'ok':p>=t-0.10?'warn':'bad'}
+
+// ── Readiness: what is done and what still needs attention (read-only, derived from the quote) ──
+// Per tab: {lvl:'ok'|'warn'|'todo', msg}. Used by the tab lamps in the editor and the Aandacht block.
+function quoteChecks(d){
+  if(!d||isChildKind(d.kind))return {};
+  const NL=d.lang!=='en';
+  const tx=v=>typeof v==='string'?v:(v&&(v[d.lang]||v.nl||v.en))||'';
+  const b=primaryBundle(d);let tot=null;try{tot=calcTotals(b);}catch(_e){}
+  const res={};
+  const miss=[];
+  if(!String((d.project&&d.project.name)||'').trim())miss.push(NL?'projectnaam':'project name');
+  if(!String((d.client&&d.client.name)||'').trim())miss.push(NL?'klant':'client');
+  if(!String((d.client&&d.client.email)||'').trim())miss.push(NL?'e-mail klant':'client email');
+  res.project=miss.length?{lvl:'todo',msg:(NL?'Ontbreekt: ':'Missing: ')+miss.join(', ')}:{lvl:'ok',msg:NL?'Klant en project ingevuld':'Client and project filled in'};
+  const phases=(b.phases||[]).filter(ph=>ph.enabled!==false);
+  const desc=tx(d.project&&d.project.description).trim();
+  res.scope=!phases.length?{lvl:'todo',msg:NL?'Nog geen fases':'No phases yet'}:!desc?{lvl:'todo',msg:NL?'Projectomschrijving ontbreekt':'Project description missing'}:{lvl:'ok',msg:NL?'Omschrijving en fases staan':'Description and phases in place'};
+  if(!(tot&&tot.grandClient>0))res.budget={lvl:'todo',msg:NL?'Nog geen bedrag':'No amount yet'};
+  else{const ms=marginStatus(tot.margin);const pc=Math.round(tot.margin*100)+'%';
+    res.budget=ms==='ok'?{lvl:'ok',msg:(NL?'Marge ':'Margin ')+pc}:{lvl:ms==='bad'?'bad':'warn',msg:(NL?'Marge ':'Margin ')+pc+(NL?', onder het doel':', below target')};}
+  const mss=(d.payment&&d.payment.milestones)||[];const sum=mss.reduce((s,m)=>s+(+m.pct||0),0);
+  res.payment=!mss.length?{lvl:'todo',msg:NL?'Geen termijnen':'No milestones'}:Math.round(sum)!==100?{lvl:'todo',msg:(NL?'Termijnen tellen op tot ':'Milestones add up to ')+Math.round(sum)+'%'}:{lvl:'ok',msg:NL?'Termijnen tellen op tot 100%':'Milestones add up to 100%'};
+  return res;
+}
+const LVL_LED={ok:'',warn:'warn',bad:'bad',todo:'warn'};
 
 function defaultAnnexes(){return {
   assumptions:{enabled:false,items:[
@@ -1322,13 +1359,14 @@ function Header({data:d,onPdf,onExport,setData,onBack}){
       
       {d&&<button className="btn btn-g" onClick={()=>emailQuote(d)} title={d.lang==='nl'?'Stel een e-mail op met de offerte-PDF als bijlage':'Compose an email with the quotation PDF attached'}>{d.lang==='nl'?'Mail':'Email'}</button>}
       {d&&<button className="btn btn-s" onClick={onPdf}>PDF</button>}
-      {!d&&<nav className="ta-switch" aria-label="TEAL tools"><a href="https://planning.teamteal.nl">planner</a><a href="/" aria-current="page">offertes</a><a href="https://manuals.teamteal.nl">manuals</a></nav>}
+      <nav className="ta-switch" aria-label="TEAL tools"><a href="https://planning.teamteal.nl">planner</a><a href="/" aria-current="page">offertes</a><a href="https://manuals.teamteal.nl">manuals</a></nav>
     </div>
   </div>;
 }
 
-function TabNav({tabs,active,onChange,children}){
-  return <div className="tabs">{tabs.map((tb,i)=><button key={tb.id} className={`tab ${active===tb.id?'on':''}`} aria-current={active===tb.id?'page':undefined} onClick={()=>onChange(tb.id)}><span className="i">{String(i+1).padStart(2,'0')}</span>{tb.label}</button>)}{children}</div>;
+function TabNav({tabs,active,onChange,children,checks}){
+  const ck=checks||{};
+  return <div className="tabs">{tabs.map((tb,i)=>{const c=ck[tb.id];return <button key={tb.id} className={`tab ${active===tb.id?'on':''}`} aria-current={active===tb.id?'page':undefined} title={c?c.msg:undefined} onClick={()=>onChange(tb.id)}><span className="i">{String(i+1).padStart(2,'0')}</span>{tb.label}{c&&<span className={'ta-led tab-led '+LVL_LED[c.lvl]} aria-label={c.msg}/>}</button>;})}{children}</div>;
 }
 
 function Start({onSelect,lang}){
@@ -4141,6 +4179,32 @@ function Dashboard({onOpen,onNew,onNewFrom,onNewInProject,onNewExternalProject,o
       </div>)}
     </div>
 
+    {(()=>{
+      // Aandacht: what waits on you now, most urgent first. Done work (accepted and in Odoo) stays out.
+      const att=[];
+      archive.forEach(e=>{
+        const k=kindOf(e);if(k==='delivery'||k==='discharge'||isReportKind(k))return;
+        const st=effectiveStatus(e);const ttl=docTitle(e)||e.projectName||e.ref;
+        if(needsFollowUp(e)){const sent=e.statusAt||e.updatedAt;const dd=sent?Math.floor((new Date()-new Date(sent))/86400000):0;att.push({e,ttl,rank:0,lvl:'bad',why:'Opvolgen: verstuurd '+dd+' dagen geleden',act:'Follow-up mail',go:()=>emailQuote(e.data,true)});return;}
+        if(st==='verlopen'){att.push({e,ttl,rank:1,lvl:'bad',why:'Verlopen zonder antwoord',act:'Openen',go:()=>onOpen(e.data)});return;}
+        if(st==='verstuurd'){const du=daysUntilExpiry(e);if(du!=null&&du<=7)att.push({e,ttl,rank:1,lvl:'warn',why:'Verloopt over '+du+(du===1?' dag':' dagen'),act:'Openen',go:()=>onOpen(e.data)});return;}
+        if(st==='concept'&&k!=='change_order'){const ck=quoteChecks(e.data||{});const open=Object.values(ck).filter(c=>c.lvl!=='ok');if(open.length)att.push({e,ttl,rank:2,lvl:open.some(c=>c.lvl==='bad')?'bad':'warn',why:'Concept: '+open.map(c=>c.msg.charAt(0).toLowerCase()+c.msg.slice(1)).join(' · '),act:'Openen',go:()=>onOpen(e.data)});return;}
+        if(st==='geaccepteerd'&&!(e.changelog||[]).some(c=>c&&c.action==='odoo_exported'))att.push({e,ttl,rank:3,lvl:'warn',why:'Geaccepteerd, nog niet naar Odoo',act:'Naar Odoo',go:()=>{pushToOdoo(e).then(refresh);}});
+      });
+      att.sort((a,b)=>a.rank-b.rank||new Date(b.e.updatedAt)-new Date(a.e.updatedAt));
+      const shown=att.slice(0,8);
+      return <section className="attn" aria-label="Aandacht">
+        <div className="attn-h"><span className="ta-label">Aandacht · {att.length}</span>{att.length>shown.length&&<span className="ta-meta">de {shown.length} dringendste</span>}</div>
+        {shown.length===0?<div className="attn-empty"><span className="ta-led"/>Alles bij. Niets wacht op jou.</div>:
+          shown.map(a=><div key={a.e.id} className="attn-row">
+            <span className={'ta-led '+LVL_LED[a.lvl]}/>
+            <span className="attn-t"><b>{a.ttl}</b><span className="ta-mono">{a.e.ref}</span></span>
+            <span className="attn-why">{a.why}</span>
+            <button className="btn btn-sm" onClick={a.go}>{a.act}</button>
+          </div>)}
+      </section>;
+    })()}
+
     <div className="dash-tools">
       <button className="btn btn-p" onClick={()=>onNew('build')}>Nieuwe Build-offerte</button>
       <button className="btn btn-g" onClick={()=>onNew('assemble')}>Nieuwe Assemble-offerte</button>
@@ -5349,7 +5413,7 @@ function App(){
   return <div className="app">
     <div className="topbar">
       <Header data={showDash||isChild?null:d} onPdf={handlePdf} onExport={handleExport} setData={setDWithArchive} onBack={goToDash}/>
-      {!showDash&&d&&!isChild&&<TabNav tabs={tabs} active={tab} onChange={setTab}><button className="tab" style={{marginLeft:'auto'}} title={d.lang==='nl'?'Alle secties op één doorlopende pagina (geen tabs)':'All sections on one continuous page (no tabs)'} onClick={()=>setTab(t=>t==='all'?'project':'all')}>{tab==='all'?(d.lang==='nl'?'Per tab':'By tab'):(d.lang==='nl'?'Eén pagina':'One page')}</button></TabNav>}
+      {!showDash&&d&&!isChild&&<TabNav tabs={tabs} active={tab} onChange={setTab} checks={quoteChecks(d)}><button className="tab" style={{marginLeft:'auto'}} title={d.lang==='nl'?'Alle secties op één doorlopende pagina (geen tabs)':'All sections on one continuous page (no tabs)'} onClick={()=>setTab(t=>t==='all'?'project':'all')}>{tab==='all'?(d.lang==='nl'?'Per tab':'By tab'):(d.lang==='nl'?'Eén pagina':'One page')}</button></TabNav>}
     </div>
     <div className="main">
       {showDash?<Dashboard onOpen={openQuote} onNew={newQuote} onNewFrom={newQuoteFrom} onNewInProject={newQuoteInProject} onNewExternalProject={newExternalProject} onImport={importDoc} onDuplicate={duplicateQuote} onDelete={deleteQuote} onNewCO={newCO} onNewDelivery={newDelivery} onNewCOForProject={newCOForProject} onNewDeliveryForProject={newDeliveryForProject} onNewDischargeForProject={newDischargeForProject} onNewDamageForProject={(name)=>newReportForProject('damage',name)} onNewMaintenanceForProject={(name)=>newReportForProject('maintenance',name)} onBumpVersion={bumpVersion}/>:
