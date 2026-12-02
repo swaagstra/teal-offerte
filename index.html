@@ -1243,7 +1243,7 @@ async function pullArchive(){
 }
 
 // ── Export Planning to TEAL Planner ──
-const PLANNER_URL='https://teamteal-planner.vercel.app/';
+const PLANNER_URL='https://planning.teamteal.nl/';
 const GROUP_PALETTE=['#D4ECE6','#B8D8CE','#9CCAB6','#80BC9E','#64AE86','#48A06E','#6BB5A0','#4A9E84','#2D8659','#1A6B44'];
 
 function exportToPlanner(d){
@@ -1321,6 +1321,7 @@ function exportToPlanner(d){
   const state={
     version:4,
     title:(d.project||{}).name||(NL?'Offerte planning':'Quotation planning'),
+    quoteRef:d.ref||'',
     start:projectStart,
     end:endDate,
     categories:[],
@@ -1332,9 +1333,9 @@ function exportToPlanner(d){
     holidayExclusions:[],
   };
 
-  // Compress and build URL (view-only)
+  // #q= : the planner makes this a NEW planning (or reopens the one made from this quote before)
   const packed=LZString.compressToEncodedURIComponent(JSON.stringify(state));
-  return PLANNER_URL+'#s='+packed;
+  return PLANNER_URL+'#q='+packed;
 }
 
 // ── Components ──
@@ -1357,7 +1358,7 @@ function Header({data:d,onPdf,onExport,setData,onBack}){
         }
         setData(nd);
       }}>{d.lang==='nl'?'EN':'NL'}</button>}
-      {d&&<button className="btn btn-g" onClick={async()=>{await copyShareLink(d,d.lang==='nl');archiveLogAction(d,'shared');}}>{ll.deelLink}</button>}{d&&<button className="btn btn-g" onClick={()=>onExport('planning')} title="Open deze offerte in de TEAL Planner">Planner</button>}{d&&<button className="btn btn-g" style={{borderColor:"var(--line-2)"}} title="Publiceer een klant-weergave met online akkoord (geen editor, geen marges/interne data)" onClick={async(ev)=>{const btn=ev.currentTarget;const prev=btn.textContent;btn.disabled=true;btn.textContent='…';try{const ws=getWorkspaceId();const snap=mapQuoteToTokens(d);const _avOn=d.lang==='nl'?(d.conditions&&d.conditions.avNL!==false):(d.conditions&&d.conditions.avEN===true);const _av=_avOn?getAVB64(d.lang):null;const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ws,archiveId:d._archiveId,snapshot:snap,lang:d.lang,projectName:d.project&&d.project.name,validityDays:(d.conditions&&d.conditions.validity)||30,av:_av||undefined})});const j=await r.json();if(j&&j.id){const url=location.origin+'/v/'+j.id;try{await navigator.clipboard.writeText(url);}catch(e){}if(d._archiveId){archiveSetStatus(d._archiveId,'verstuurd');}archiveLogAction(d,'ter akkoord gedeeld');window.prompt(d.lang==='nl'?'Deel deze link met de klant (gekopieerd). De klant kan de offerte bekijken en online akkoord geven:':'Share this link with the client (copied). They can view and accept online:',url);}else{alert('Publiceren mislukt: '+((j&&j.error)||'onbekend'));}}catch(e){alert('Publiceren mislukt: '+e);}btn.disabled=false;btn.textContent=prev;}}>{d.lang==='nl'?'Ter akkoord':'For approval'}</button>}
+      {d&&<button className="btn btn-g" onClick={async()=>{await copyShareLink(d,d.lang==='nl');archiveLogAction(d,'shared');}}>{ll.deelLink}</button>}{d&&<button className="btn btn-g" onClick={()=>onExport('planning')} title="Maak van deze offerte een planning in de TEAL Planner">Naar planning</button>}{d&&<button className="btn btn-g" style={{borderColor:"var(--line-2)"}} title="Publiceer een klant-weergave met online akkoord (geen editor, geen marges/interne data)" onClick={async(ev)=>{const btn=ev.currentTarget;const prev=btn.textContent;btn.disabled=true;btn.textContent='…';try{const ws=getWorkspaceId();const snap=mapQuoteToTokens(d);const _avOn=d.lang==='nl'?(d.conditions&&d.conditions.avNL!==false):(d.conditions&&d.conditions.avEN===true);const _av=_avOn?getAVB64(d.lang):null;const r=await fetch('/api/quote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ws,archiveId:d._archiveId,snapshot:snap,lang:d.lang,projectName:d.project&&d.project.name,validityDays:(d.conditions&&d.conditions.validity)||30,av:_av||undefined})});const j=await r.json();if(j&&j.id){const url=location.origin+'/v/'+j.id;try{await navigator.clipboard.writeText(url);}catch(e){}if(d._archiveId){archiveSetStatus(d._archiveId,'verstuurd');}archiveLogAction(d,'ter akkoord gedeeld');window.prompt(d.lang==='nl'?'Deel deze link met de klant (gekopieerd). De klant kan de offerte bekijken en online akkoord geven:':'Share this link with the client (copied). They can view and accept online:',url);}else{alert('Publiceren mislukt: '+((j&&j.error)||'onbekend'));}}catch(e){alert('Publiceren mislukt: '+e);}btn.disabled=false;btn.textContent=prev;}}>{d.lang==='nl'?'Ter akkoord':'For approval'}</button>}
       
       {d&&<button className="btn btn-g" onClick={()=>emailQuote(d)} title={d.lang==='nl'?'Stel een e-mail op met de offerte-PDF als bijlage':'Compose an email with the quotation PDF attached'}>{d.lang==='nl'?'Mail':'Email'}</button>}
       {d&&<button className="btn btn-s" onClick={onPdf}>PDF</button>}
@@ -4115,6 +4116,7 @@ function Dashboard({onOpen,onNew,onNewFrom,onNewInProject,onNewExternalProject,o
           {!isCO&&!isDel&&!isDmg&&!isMnt&&<button className="btn btn-sm btn-g" onClick={()=>{onBumpVersion(item.id);refresh();}}>Nieuwe versie</button>}
           {!isDel&&!isDmg&&!isMnt&&<button className="btn btn-sm btn-g" title={((item.data&&item.data.payment&&item.data.payment.milestones||[]).length>1)?'Concept-facturen per termijn in TEAL Odoo':'Concept-factuur in TEAL Odoo'} onClick={()=>{pushToOdoo(item).then(refresh);}}>Naar Odoo</button>}
           {!isCO&&!isDel&&!isDmg&&!isMnt&&eStat==='geaccepteerd'&&<button className="btn btn-sm btn-g" title="Meerwerk op dit project: een change order die aan deze offerte hangt" onClick={()=>onNewCO(item)}>Meerwerk</button>}
+          {!isCO&&!isDel&&!isDmg&&!isMnt&&eStat==='geaccepteerd'&&item.data&&<button className="btn btn-sm btn-g" title="Maak van deze offerte een planning in de TEAL Planner (fases worden groepen)" onClick={()=>{window.open(exportToPlanner(item.data),'_blank');archiveLogAction({...item.data,_archiveId:item.id},'planner_exported');}}>Planning maken</button>}
           {!isCO&&!isDel&&(eStat==='verstuurd'||eStat==='verlopen')&&<button className="btn btn-sm btn-g" style={followUp?{color:'#8a6410',borderColor:'var(--line-2)'}:null} title="Stel een follow-up e-mail op voor de klant" onClick={()=>emailQuote(item.data,true)}>Follow-up mail</button>}
           <div style={{flex:1,minWidth:12}}/>
           <button className="btn btn-sm btn-g" style={{color:'var(--red)',borderColor:'var(--line-2)'}} onClick={()=>{if(confirm('"'+title+'" verwijderen?')){onDelete(item.id);refresh();}}}>Verwijderen</button>
